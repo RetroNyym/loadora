@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LOADORA — Global Freight Network</title>
+  <link rel="stylesheet" href="src/styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <!-- Compact Icon Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">L</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <button class="nav-item active" data-view="dashboard" title="Genel Bakış">
+            <i class="fas fa-th-large"></i>
+          </button>
+          <button class="nav-item" data-view="loads" title="Yük Merkezi">
+            <i class="fas fa-truck-loading"></i>
+            <span class="nav-badge" id="loadCount">24</span>
+          </button>
+          <button class="nav-item" data-view="routes" title="Güzergâhlar">
+            <i class="fas fa-route"></i>
+          </button>
+          <button class="nav-item" data-view="addload" title="İlan Ekle">
+            <i class="fas fa-plus-circle"></i>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <button class="nav-item" data-view="sources" title="Veri Kaynakları">
+            <i class="fas fa-database"></i>
+          </button>
+          <button class="nav-item" data-view="favorites" title="Favoriler">
+            <i class="fas fa-star"></i>
+            <span class="nav-badge fav" id="favCount">0</span>
+          </button>
+          <button class="nav-item" data-view="notifications" title="Bildirimler">
+            <i class="fas fa-bell"></i>
+            <span class="nav-badge notif" id="notifCount">3</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <button class="nav-item" data-view="settings" title="Ayarlar">
+            <i class="fas fa-cog"></i>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-avatar" title="Admin">A</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="topbar-breadcrumb">
+            <span>LOADORA</span>
+            <span class="bc-sep">/</span>
+            <span id="breadcrumbView">Genel Bakış</span>
+          </div>
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Yük, güzergâh veya şehir ara..." id="globalSearch">
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-date">
+            <i class="fas fa-calendar-alt"></i>
+            <span id="topbarDate">8 Ara 2026</span>
+          </div>
+          <button class="topbar-btn" id="notifBtn" title="Bildirimler">
+            <i class="fas fa-bell"></i>
+            <span class="notif-dot"></span>
+          </button>
+          <button class="btn-new" data-view="addload">
+            <i class="fas fa-plus"></i> Yeni İlan
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <div class="views-container">
+
+        <!-- DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+          <div class="view-header">
+            <div>
+              <h1>Genel Bakış</h1>
+              <p>LOADORA ağına hoş geldiniz. İşte güncel durumunuz.</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon blue"><i class="fas fa-box"></i></div>
+                <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 12%</div>
+              </div>
+              <div class="stat-value" id="statTotalLoads">24</div>
+              <div class="stat-label">Toplam İlan</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon green"><i class="fas fa-route"></i></div>
+                <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 5%</div>
+              </div>
+              <div class="stat-value" id="statActiveRoutes">8</div>
+              <div class="stat-label">Aktif Güzergâh</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon purple"><i class="fas fa-city"></i></div>
+                <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 3</div>
+              </div>
+              <div class="stat-value" id="statCities">15</div>
+              <div class="stat-label">Aktif Şehir</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon orange"><i class="fas fa-database"></i></div>
+                <div class="stat-trend neutral"><i class="fas fa-minus"></i></div>
+              </div>
+              <div class="stat-value" id="statSources">4</div>
+              <div class="stat-label">Veri Kaynağı</div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <!-- Recent Loads Table -->
+            <div class="dash-card wide">
+              <div class="dash-card-header">
+                <h2><i class="fas fa-clock"></i> Son Eklenen İlanlar</h2>
+                <button class="btn-text" data-view="loads">Tümünü Gör <i class="fas fa-arrow-right"></i></button>
+              </div>
+              <div class="table-container" style="border:none">
+                <table class="load-table">
+                  <thead>
+                    <tr>
+                      <th>İlan ID</th>
+                      <th>Güzergâh</th>
+                      <th>Yük Tipi</th>
+                      <th>Ağırlık</th>
+                      <th>Tarih</th>
+                      <th>Durum</th>
+                      <th>Fiyat</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashRecentLoads"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Popular Routes -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h2><i class="fas fa-fire"></i> Popüler Güzergâhlar</h2>
+              </div>
+              <div class="route-list" id="dashPopularRoutes"></div>
+            </div>
+
+            <!-- Source Status -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h2><i class="fas fa-signal"></i> Kaynak Durumu</h2>
+              </div>
+              <div class="source-status-list" id="dashSourceStatus"></div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h2><i class="fas fa-bolt"></i> Hızlı İşlemler</h2>
+              </div>
+              <div class="quick-actions">
+                <button class="quick-action" data-view="addload">
+                  <i class="fas fa-plus-circle"></i>
+                  <span>Yeni İlan</span>
+                </button>
+                <button class="quick-action" data-view="loads">
+                  <i class="fas fa-search"></i>
+                  <span>Yük Ara</span>
+                </button>
+                <button class="quick-action" data-view="routes">
+                  <i class="fas fa-route"></i>
+                  <span>Güzergâh</span>
+                </button>
+                <button class="quick-action" data-view="sources">
+                  <i class="fas fa-sync"></i>
+                  <span>Kaynaklar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOADS VIEW -->
+        <section class="view" id="view-loads">
+          <div class="view-header">
+            <div>
+              <h1>Yük Merkezi</h1>
+              <p>Tüm yük ilanlarını görüntüleyin, filtreleyin ve yönetin.</p>
+            </div>
+            <div class="view-header-actions">
+              <button class="btn-new" data-view="addload"><i class="fas fa-plus"></i> Yeni İlan</button>
+            </div>
+          </div>
+
+          <div class="filters-bar">
+            <div class="filter-group">
+              <label>Nereden</label>
+              <select id="filterFrom"><option value="">Tüm Şehirler</option></select>
+            </div>
+            <div class="filter-group">
+              <label>Nereye</label>
+              <select id="filterTo"><option value="">Tüm Şehirler</option></select>
+            </div>
+            <div class="filter-group">
+              <label>Yük Tipi</label>
+              <select id="filterType">
+                <option value="">Tüm Tipler</option>
+                <option value="Genel Kargo">Genel Kargo</option>
+                <option value="Gıda">Gıda</option>
+                <option value="Tekstil">Tekstil</option>
+                <option value="İnşaat">İnşaat</option>
+                <option value="Kimyasal">Kimyasal</option>
+                <option value="Otomotiv">Otomotiv</option>
+                <option value="Mobilya">Mobilya</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Durum</label>
+              <select id="filterStatus">
+                <option value="">Tümü</option>
+                <option value="active">Aktif</option>
+                <option value="pending">Beklemede</option>
+                <option value="completed">Tamamlandı</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button class="btn btn-primary" id="applyFilters"><i class="fas fa-filter"></i> Filtrele</button>
+              <button class="btn btn-ghost" id="clearFilters"><i class="fas fa-times"></i> Temizle</button>
+            </div>
+          </div>
+
+          <!-- Table View -->
+          <div class="table-container">
+            <div class="table-toolbar">
+              <div class="table-toolbar-left">
+                <span id="loadTableCount">24 ilan gösteriliyor</span>
+              </div>
+              <div class="table-toolbar-right">
+                <div class="table-search">
+                  <i class="fas fa-search"></i>
+                  <input type="text" placeholder="İlanlarda ara..." id="tableSearch">
+                </div>
+              </div>
+            </div>
+            <table class="load-table">
+              <thead>
+                <tr>
+                  <th>İlan ID</th>
+                  <th>Durum</th>
+                  <th>Kalkış</th>
+                  <th>Varış</th>
+                  <th>Yükleme</th>
+                  <th>Teslim</th>
+                  <th>Yük Tipi</th>
+                  <th>Ağırlık</th>
+                  <th>Araç</th>
+                  <th>Fiyat</th>
+                  <th>Kaynak</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="loadsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ADD LOAD VIEW -->
+        <section class="view" id="view-addload">
+          <div class="view-header">
+            <div>
+              <h1>Yeni İlan Ekle</h1>
+              <p>Yeni bir yük ilanı oluşturun.</p>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <form id="addLoadForm">
+              <div class="form-grid">
+                <div class="form-section">
+                  <h3><i class="fas fa-map-marker-alt"></i> Güzergâh Bilgileri</h3>
+                  <div class="form-row">
+                    <div class="form-field">
+                      <label>Nereden *</label>
+                      <select id="loadFrom" required><option value="">Şehir seçin</option></select>
+                    </div>
+                    <div class="form-field">
+                      <label>Nereye *</label>
+                      <select id="loadTo" required><option value="">Şehir seçin</option></select>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-field">
+                      <label>Yükleme Tarihi *</label>
+                      <input type="date" id="loadDate" required>
+                    </div>
+                    <div class="form-field">
+                      <label>Teslim Tarihi</label>
+                      <input type="date" id="loadDeliveryDate">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-section">
+                  <h3><i class="fas fa-box-open"></i> Yük Bilgileri</h3>
+                  <div class="form-row">
+                    <div class="form-field">
+                      <label>Yük Tipi *</label>
+                      <select id="loadType" required>
+                        <option value="">Tip seçin</option>
+                        <option value="Genel Kargo">Genel Kargo</option>
+                        <option value="Gıda">Gıda</option>
+                        <option value="Tekstil">Tekstil</option>
+                        <option value="İnşaat">İnşaat</option>
+                        <option value="Kimyasal">Kimyasal</option>
+                        <option value="Otomotiv">Otomotiv</option>
+                        <option value="Mobilya">Mobilya</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label>Ağırlık (Ton) *</label>
+                      <input type="number" id="loadWeight" placeholder="Örn: 20" step="0.1" min="0" required>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-field">
+                      <label>Araç Tipi</label>
+                      <select id="loadVehicle">
+                        <option value="Tır">Tır</option>
+                        <option value="Kamyon">Kamyon</option>
+                        <option value="Kamyonet">Kamyonet</option>
+                        <option value="Frigorifik">Frigorifik</option>
+                        <option value="Tanker">Tanker</option>
+                        <option value="Lowbed">Lowbed</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label>Fiyat (₺)</label>
+                      <input type="number" id="loadPrice" placeholder="Örn: 15000" min="0">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-section">
+                  <h3><i class="fas fa-info-circle"></i> Ek Bilgiler</h3>
+                  <div class="form-field full">
+                    <label>Açıklama</label>
+                    <textarea id="loadDescription" rows="3" placeholder="İlan hakkında ek bilgiler..."></textarea>
+                  </div>
+                  <div class="form-field full">
+                    <label>Kaynak</label>
+                    <select id="loadSource">
+                      <option value="manual">Manuel Ekleme</option>
+                      <option value="user">Kullanıcı İlanı</option>
+                      <option value="partner">İş Ortağı</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-ghost" id="resetForm">Temizle</button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> İlanı Kaydet</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ROUTES VIEW -->
+        <section class="view" id="view-routes">
+          <div class="view-header">
+            <div>
+              <h1>Güzergâhlar</h1>
+              <p>Popüler güzergâhları görüntüleyin ve analiz edin.</p>
+            </div>
+          </div>
+          <div class="routes-grid" id="routesGrid"></div>
+        </section>
+
+        <!-- SOURCES VIEW -->
+        <section class="view" id="view-sources">
+          <div class="view-header">
+            <div>
+              <h1>Veri Kaynakları</h1>
+              <p>İlan kaynaklarını yönetin ve durumlarını takip edin.</p>
+            </div>
+            <div class="view-header-actions">
+              <button class="btn btn-ghost"><i class="fas fa-sync"></i> Tümünü Tara</button>
+            </div>
+          </div>
+          <div class="sources-grid" id="sourcesGrid"></div>
+        </section>
+
+        <!-- FAVORITES VIEW -->
+        <section class="view" id="view-favorites">
+          <div class="view-header">
+            <div>
+              <h1>Favoriler</h1>
+              <p>Kaydettiğiniz ilanları burada görüntüleyin.</p>
+            </div>
+          </div>
+          <div class="loads-grid" id="favoritesGrid">
+            <div class="empty-state">
+              <i class="fas fa-star"></i>
+              <h3>Henüz favori ilan yok</h3>
+              <p>İlanları favorilere eklemek için yıldız simgesine tıklayın.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- NOTIFICATIONS VIEW -->
+        <section class="view" id="view-notifications">
+          <div class="view-header">
+            <div>
+              <h1>Bildirimler</h1>
+              <p>Son güncellemeler ve uyarılar.</p>
+            </div>
+          </div>
+          <div class="notif-list" id="notifList"></div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section class="view" id="view-settings">
+          <div class="view-header">
+            <div>
+              <h1>Ayarlar</h1>
+              <p>Uygulama tercihlerini yönetin.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="form-card">
+              <h3><i class="fas fa-globe"></i> Genel</h3>
+              <div class="setting-row">
+                <div>
+                  <span class="setting-label">Arayüz Dili</span>
+                  <span class="setting-desc">Uygulama dilini seçin</span>
+                </div>
+                <select class="setting-select" id="settingLang">
+                  <option value="tr" selected>Türkçe</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <span class="setting-label">Başlangıç Bölgesi</span>
+                  <span class="setting-desc">Varsayılan arama bölgesi</span>
+                </div>
+                <select class="setting-select" id="settingRegion">
+                  <option value="turkey" selected>Türkiye</option>
+                  <option value="europe">Avrupa</option>
+                  <option value="asia">Asya</option>
+                  <option value="all">Tümü</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <span class="setting-label">Tema</span>
+                  <span class="setting-desc">Arayüz teması</span>
+                </div>
+                <select class="setting-select" id="settingTheme">
+                  <option value="dark" selected>Koyu Tema</option>
+                  <option value="light">Açık Tema</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <h3><i class="fas fa-bell"></i> Bildirimler</h3>
+              <div class="setting-row">
+                <div>
+                  <span class="setting-label">Yeni İlan Bildirimleri</span>
+                  <span class="setting-desc">Yeni ilan eklendiğinde bildir</span>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" checked id="settingNotifLoads">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <span class="setting-label">Güzergâh Uyarıları</span>
+                  <span class="setting-desc">Takip edilen güzergâhlarda yeni ilan</span>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" checked id="settingNotifRoutes">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <h3><i class="fas fa-database"></i> Veri Kaynakları</h3>
+              <div class="setting-row">
+                <div>
+                  <span class="setting-label">Otomatik Kaynak Tarama</span>
+                  <span class="setting-desc">Kaynakları otomatik tara</span>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="settingAutoScan">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <span class="setting-label">Tarama Sıklığı</span>
+                  <span class="setting-desc">Dakika cinsinden</span>
+                </div>
+                <input type="number" class="setting-input" value="30" min="5" max="1440" id="settingScanInterval">
+              </div>
+            </div>
+
+            <div class="form-card">
+              <h3><i class="fas fa-info-circle"></i> Hakkında</h3>
+              <div class="about-info">
+                <div class="about-row"><span>Uygulama</span><span>LOADORA</span></div>
+                <div class="about-row"><span>Sürüm</span><span>1.0.0 Demo</span></div>
+                <div class="about-row"><span>Platform</span><span>Electron + Web</span></div>
+                <div class="about-row"><span>Lisans</span><span>MIT</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Load Detail Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="loadModal">
+      <div class="modal-header">
+        <h2 id="modalTitle">İlan Detayı</h2>
+        <button class="modal-close" id="modalClose"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="src/app.js"></script>
+</body>
+</html>

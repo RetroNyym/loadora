@@ -1,0 +1,625 @@
+/* ============================================
+   LOADORA — Application Logic v2.0
+   Premium Dark Dashboard
+   ============================================ */
+
+const TURKISH_CITIES = [
+  'Adana','Ankara','Antalya','Bursa','Denizli','Diyarbakır','Erzurum',
+  'Eskişehir','Gaziantep','Hatay','Isparta','İstanbul','İzmir','Kocaeli',
+  'Konya','Kayseri','Malatya','Manisa','Mersin','Muğla','Ordu','Samsun',
+  'Sivas','Trabzon','Şanlıurfa','Van','Zonguldak','Tekirdağ','Sakarya','Aydın'
+];
+
+const DEMO_LOADS = [
+  { id: 1, from: 'İstanbul', to: 'Ankara', type: 'Tekstil', weight: 18, date: '2026-12-10', deliveryDate: '2026-12-12', vehicle: 'Tır', price: 22000, status: 'active', source: 'manual', description: 'Parça tekstil yükü, ambalajlı.' },
+  { id: 2, from: 'İzmir', to: 'Gaziantep', type: 'Gıda', weight: 22, date: '2026-12-09', deliveryDate: '2026-12-11', vehicle: 'Frigorifik', price: 35000, status: 'active', source: 'user', description: 'Soğuk zincir gıda, -18 derece.' },
+  { id: 3, from: 'Bursa', to: 'Antalya', type: 'Mobilya', weight: 12, date: '2026-12-11', deliveryDate: '2026-12-14', vehicle: 'Tır', price: 18000, status: 'active', source: 'manual', description: 'Ev mobilyası, dikkatli taşıma.' },
+  { id: 4, from: 'Konya', to: 'İstanbul', type: 'Gıda', weight: 25, date: '2026-12-08', deliveryDate: '2026-12-10', vehicle: 'Tır', price: 28000, status: 'active', source: 'partner', description: 'Un ve tahıl yükü.' },
+  { id: 5, from: 'Ankara', to: 'İzmir', type: 'İnşaat', weight: 30, date: '2026-12-12', deliveryDate: '2026-12-15', vehicle: 'Lowbed', price: 42000, status: 'pending', source: 'manual', description: 'Demir çelik malzeme.' },
+  { id: 6, from: 'Adana', to: 'Trabzon', type: 'Genel Kargo', weight: 15, date: '2026-12-13', deliveryDate: '2026-12-16', vehicle: 'Kamyon', price: 32000, status: 'active', source: 'user', description: 'Karışık genel kargo.' },
+  { id: 7, from: 'Mersin', to: 'Konya', type: 'Kimyasal', weight: 20, date: '2026-12-09', deliveryDate: '2026-12-11', vehicle: 'Tanker', price: 26000, status: 'active', source: 'partner', description: 'Sıvı kimyasal, ADR belgeli.' },
+  { id: 8, from: 'Samsun', to: 'Bursa', type: 'Gıda', weight: 18, date: '2026-12-14', deliveryDate: '2026-12-17', vehicle: 'Tır', price: 24000, status: 'active', source: 'manual', description: 'Fındık ve kuruyemiş.' },
+  { id: 9, from: 'Gaziantep', to: 'İstanbul', type: 'Tekstil', weight: 14, date: '2026-12-10', deliveryDate: '2026-12-12', vehicle: 'Tır', price: 20000, status: 'completed', source: 'user', description: 'Halı ve kilim yükü.' },
+  { id: 10, from: 'Denizli', to: 'Ankara', type: 'Tekstil', weight: 16, date: '2026-12-15', deliveryDate: '2026-12-18', vehicle: 'Kamyon', price: 17000, status: 'active', source: 'manual', description: 'Havlu ve nevresim.' },
+  { id: 11, from: 'Kayseri', to: 'İzmir', type: 'Mobilya', weight: 20, date: '2026-12-11', deliveryDate: '2026-12-14', vehicle: 'Tır', price: 25000, status: 'active', source: 'partner', description: 'Ofis mobilyası, montaj dahil.' },
+  { id: 12, from: 'Trabzon', to: 'Adana', type: 'Genel Kargo', weight: 10, date: '2026-12-16', deliveryDate: '2026-12-19', vehicle: 'Kamyonet', price: 14000, status: 'pending', source: 'user', description: 'Elektronik eşya, kırılgan.' },
+  { id: 13, from: 'İstanbul', to: 'Mersin', type: 'Otomotiv', weight: 8, date: '2026-12-12', deliveryDate: '2026-12-14', vehicle: 'Lowbed', price: 30000, status: 'active', source: 'manual', description: 'Otomobil taşıma, 3 araç.' },
+  { id: 14, from: 'Antalya', to: 'Samsun', type: 'Gıda', weight: 24, date: '2026-12-13', deliveryDate: '2026-12-16', vehicle: 'Frigorifik', price: 38000, status: 'active', source: 'partner', description: 'Meyve-sebze, soğuk zincir.' },
+  { id: 15, from: 'Eskişehir', to: 'Hatay', type: 'İnşaat', weight: 28, date: '2026-12-14', deliveryDate: '2026-12-17', vehicle: 'Tır', price: 34000, status: 'active', source: 'manual', description: 'Seramik ve granit.' },
+  { id: 16, from: 'Manisa', to: 'Erzurum', type: 'Genel Kargo', weight: 12, date: '2026-12-15', deliveryDate: '2026-12-19', vehicle: 'Kamyon', price: 28000, status: 'pending', source: 'user', description: 'Tarım makineleri yedek parça.' },
+  { id: 17, from: 'Şanlıurfa', to: 'İstanbul', type: 'Gıda', weight: 22, date: '2026-12-09', deliveryDate: '2026-12-11', vehicle: 'Tır', price: 27000, status: 'active', source: 'partner', description: 'Buğday ve arpa.' },
+  { id: 18, from: 'Kocaeli', to: 'Diyarbakır', type: 'Kimyasal', weight: 18, date: '2026-12-16', deliveryDate: '2026-12-19', vehicle: 'Tanker', price: 36000, status: 'active', source: 'manual', description: 'Boya ve solvent, ADR.' },
+  { id: 19, from: 'Sakarya', to: 'Muğla', type: 'Otomotiv', weight: 6, date: '2026-12-11', deliveryDate: '2026-12-13', vehicle: 'Kamyon', price: 19000, status: 'completed', source: 'user', description: 'Motosiklet sevkiyatı.' },
+  { id: 20, from: 'Zonguldak', to: 'Ankara', type: 'İnşaat', weight: 35, date: '2026-12-10', deliveryDate: '2026-12-13', vehicle: 'Tır', price: 21000, status: 'active', source: 'manual', description: 'Çimento yükü, dökme.' },
+  { id: 21, from: 'İzmir', to: 'Van', type: 'Genel Kargo', weight: 16, date: '2026-12-17', deliveryDate: '2026-12-21', vehicle: 'Tır', price: 45000, status: 'active', source: 'partner', description: 'Karışık ticari mal.' },
+  { id: 22, from: 'Malatya', to: 'İstanbul', type: 'Gıda', weight: 20, date: '2026-12-12', deliveryDate: '2026-12-14', vehicle: 'Tır', price: 26000, status: 'active', source: 'user', description: 'Kayısı konservesi.' },
+  { id: 23, from: 'Tekirdağ', to: 'Sivas', type: 'Tekstil', weight: 14, date: '2026-12-18', deliveryDate: '2026-12-21', vehicle: 'Kamyon', price: 23000, status: 'pending', source: 'manual', description: 'Giyim kolisi, 120 paket.' },
+  { id: 24, from: 'Aydın', to: 'Ordu', type: 'Gıda', weight: 19, date: '2026-12-13', deliveryDate: '2026-12-16', vehicle: 'Tır', price: 33000, status: 'active', source: 'partner', description: 'Zeytinyağı, varilli.' }
+];
+
+const DEMO_SOURCES = [
+  { id: 1, name: 'Manuel Ekleme', type: 'Kullanıcı', icon: 'fa-pen', color: 'blue', loads: 10, active: true, lastScan: '—' },
+  { id: 2, name: 'Kullanıcı İlanları', type: 'Topluluk', icon: 'fa-users', color: 'green', loads: 7, active: true, lastScan: '5 dk önce' },
+  { id: 3, name: 'İş Ortakları', type: 'B2B', icon: 'fa-handshake', color: 'purple', loads: 7, active: true, lastScan: '12 dk önce' },
+  { id: 4, name: 'Açık API', type: 'Entegrasyon', icon: 'fa-plug', color: 'orange', loads: 0, active: false, lastScan: 'Yapılandırılmadı' }
+];
+
+const DEMO_NOTIFICATIONS = [
+  { id: 1, type: 'success', title: 'Yeni ilan eklendi', desc: 'İstanbul → Ankara, Tekstil — 18 ton', time: '2 dakika önce', unread: true },
+  { id: 2, type: 'info', title: 'Güzergâh güncellemesi', desc: 'İzmir → Gaziantep güzergâhında 3 yeni ilan', time: '15 dakika önce', unread: true },
+  { id: 3, type: 'warning', title: 'Kaynak uyarısı', desc: 'Açık API kaynağı yapılandırılmadı', time: '1 saat önce', unread: true },
+  { id: 4, type: 'success', title: 'İlan tamamlandı', desc: 'Gaziantep → İstanbul ilanı başarıyla teslim edildi', time: '3 saat önce', unread: false },
+  { id: 5, type: 'info', title: 'Sistem güncellemesi', desc: 'LOADORA v2.0 premium dashboard aktif', time: '1 gün önce', unread: false }
+];
+
+const VIEW_NAMES = {
+  dashboard: 'Genel Bakış',
+  loads: 'Yük Merkezi',
+  routes: 'Güzergâhlar',
+  addload: 'İlan Ekle',
+  sources: 'Veri Kaynakları',
+  favorites: 'Favoriler',
+  notifications: 'Bildirimler',
+  settings: 'Ayarlar'
+};
+
+let state = {
+  loads: [...DEMO_LOADS],
+  favorites: new Set(),
+  notifications: [...DEMO_NOTIFICATIONS],
+  currentView: 'dashboard',
+  filters: { from: '', to: '', type: '', status: '' },
+  tableSearch: ''
+};
+
+/* ============================================
+   INIT
+   ============================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  setTopbarDate();
+  initNavigation();
+  initFilters();
+  initForms();
+  initModal();
+  initSearch();
+  initTableSearch();
+  populateCitySelects();
+  renderDashboard();
+  renderLoadsTable();
+  renderRoutes();
+  renderSources();
+  renderNotifications();
+  updateCounts();
+});
+
+function setTopbarDate() {
+  const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  const now = new Date();
+  document.getElementById('topbarDate').textContent =
+    `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+function initNavigation() {
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const view = e.currentTarget.dataset.view;
+      switchView(view);
+    });
+  });
+}
+
+function switchView(view) {
+  state.currentView = view;
+
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const target = document.getElementById(`view-${view}`);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navBtn = document.querySelector(`.nav-item[data-view="${view}"]`);
+  if (navBtn) navBtn.classList.add('active');
+
+  document.getElementById('breadcrumbView').textContent = VIEW_NAMES[view] || view;
+
+  if (view === 'favorites') renderFavorites();
+  if (view === 'loads') renderLoadsTable();
+}
+
+/* ============================================
+   POPULATE CITY SELECTS
+   ============================================ */
+function populateCitySelects() {
+  const selects = ['filterFrom', 'filterTo', 'loadFrom', 'loadTo'];
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const firstOpt = sel.querySelector('option');
+    sel.innerHTML = '';
+    if (firstOpt) sel.appendChild(firstOpt);
+    TURKISH_CITIES.forEach(city => {
+      const opt = document.createElement('option');
+      opt.value = city;
+      opt.textContent = city;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+/* ============================================
+   DASHBOARD
+   ============================================ */
+function renderDashboard() {
+  const activeLoads = state.loads.filter(l => l.status === 'active');
+  const cities = new Set();
+  state.loads.forEach(l => { cities.add(l.from); cities.add(l.to); });
+
+  document.getElementById('statTotalLoads').textContent = state.loads.length;
+  document.getElementById('statActiveRoutes').textContent = getRoutes().length;
+  document.getElementById('statCities').textContent = cities.size;
+  document.getElementById('statSources').textContent = DEMO_SOURCES.filter(s => s.active).length;
+
+  const recent = [...state.loads].sort((a, b) => b.id - a.id).slice(0, 8);
+  const tbody = document.getElementById('dashRecentLoads');
+  tbody.innerHTML = recent.map(load => `
+    <tr onclick="openLoadModal(${load.id})">
+      <td><span class="table-id">#L${String(load.id).padStart(4, '0')}</span></td>
+      <td>
+        <span class="table-route">
+          <span class="dot-from"></span>${load.from}
+          <span class="arrow"><i class="fas fa-arrow-right"></i></span>
+          <span class="dot-to"></span>${load.to}
+        </span>
+      </td>
+      <td>${load.type}</td>
+      <td>${load.weight} ton</td>
+      <td>${formatDate(load.date)}</td>
+      <td><span class="status-badge ${load.status}">${statusLabel(load.status)}</span></td>
+      <td><span class="table-price">${load.price ? formatPrice(load.price) : '—'}</span></td>
+      <td class="table-actions-cell">
+        <button onclick="event.stopPropagation();toggleFavorite(${load.id})" title="Favori">
+          <i class="fas fa-star"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+
+  const routes = getRoutes().sort((a, b) => b.count - a.count).slice(0, 5);
+  document.getElementById('dashPopularRoutes').innerHTML = routes.map(r => `
+    <div class="route-item">
+      <span class="route-name"><i class="fas fa-arrow-right"></i> ${r.from} → ${r.to}</span>
+      <span class="route-count">${r.count} ilan</span>
+    </div>
+  `).join('');
+
+  document.getElementById('dashSourceStatus').innerHTML = DEMO_SOURCES.map(s => `
+    <div class="source-status-item">
+      <div class="source-status-info">
+        <div class="source-status-icon" style="background:var(--${s.color === 'blue' ? 'blue-bg' : s.color === 'green' ? 'green-bg' : s.color === 'purple' ? 'purple-bg' : 'orange-bg'});color:var(--${s.color === 'blue' ? 'blue' : s.color})">
+          <i class="fas ${s.icon}"></i>
+        </div>
+        <div>
+          <div class="source-status-name">${s.name}</div>
+          <div class="source-status-desc">${s.loads} ilan · ${s.lastScan}</div>
+        </div>
+      </div>
+      <span class="status-badge ${s.active ? 'active' : 'expired'}">${s.active ? 'Aktif' : 'Pasif'}</span>
+    </div>
+  `).join('');
+}
+
+/* ============================================
+   LOADS TABLE
+   ============================================ */
+function renderLoadsTable() {
+  const filtered = getFilteredLoads();
+  const tbody = document.getElementById('loadsTableBody');
+  document.getElementById('loadTableCount').textContent = `${filtered.length} ilan gösteriliyor`;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:40px;color:var(--text-muted)">İlan bulunamadı</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(load => {
+    const isFav = state.favorites.has(load.id);
+    return `
+    <tr onclick="openLoadModal(${load.id})">
+      <td><span class="table-id">#L${String(load.id).padStart(4, '0')}</span></td>
+      <td><span class="status-badge ${load.status}">${statusLabel(load.status)}</span></td>
+      <td><span class="table-route"><span class="dot-from"></span>${load.from}</span></td>
+      <td><span class="table-route"><span class="dot-to"></span>${load.to}</span></td>
+      <td>${formatDate(load.date)}</td>
+      <td>${load.deliveryDate ? formatDate(load.deliveryDate) : '—'}</td>
+      <td>${load.type}</td>
+      <td>${load.weight} ton</td>
+      <td>${load.vehicle}</td>
+      <td><span class="table-price">${load.price ? formatPrice(load.price) : '—'}</span></td>
+      <td>${sourceLabel(load.source)}</td>
+      <td class="table-actions-cell">
+        <button onclick="event.stopPropagation();toggleFavorite(${load.id})" title="Favori" class="${isFav ? 'favorited' : ''}">
+          <i class="fas fa-star"></i>
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function getFilteredLoads() {
+  let loads = state.loads.filter(l => {
+    if (state.filters.from && l.from !== state.filters.from) return false;
+    if (state.filters.to && l.to !== state.filters.to) return false;
+    if (state.filters.type && l.type !== state.filters.type) return false;
+    if (state.filters.status && l.status !== state.filters.status) return false;
+    return true;
+  });
+
+  if (state.tableSearch) {
+    const q = state.tableSearch.toLowerCase();
+    loads = loads.filter(l =>
+      l.from.toLowerCase().includes(q) ||
+      l.to.toLowerCase().includes(q) ||
+      l.type.toLowerCase().includes(q) ||
+      l.vehicle.toLowerCase().includes(q) ||
+      l.description.toLowerCase().includes(q) ||
+      `#L${String(l.id).padStart(4, '0')}`.toLowerCase().includes(q)
+    );
+  }
+
+  return loads;
+}
+
+/* ============================================
+   FILTERS
+   ============================================ */
+function initFilters() {
+  document.getElementById('applyFilters').addEventListener('click', () => {
+    state.filters.from = document.getElementById('filterFrom').value;
+    state.filters.to = document.getElementById('filterTo').value;
+    state.filters.type = document.getElementById('filterType').value;
+    state.filters.status = document.getElementById('filterStatus').value;
+    renderLoadsTable();
+    showToast('Filtreler uygulandı', 'info');
+  });
+
+  document.getElementById('clearFilters').addEventListener('click', () => {
+    state.filters = { from: '', to: '', type: '', status: '' };
+    document.getElementById('filterFrom').value = '';
+    document.getElementById('filterTo').value = '';
+    document.getElementById('filterType').value = '';
+    document.getElementById('filterStatus').value = '';
+    renderLoadsTable();
+    showToast('Filtreler temizlendi', 'info');
+  });
+}
+
+/* ============================================
+   SEARCH
+   ============================================ */
+function initSearch() {
+  const searchInput = document.getElementById('globalSearch');
+  let debounce;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      const q = searchInput.value.toLowerCase().trim();
+      if (!q) {
+        state.tableSearch = '';
+        if (state.currentView === 'loads') renderLoadsTable();
+        return;
+      }
+      switchView('loads');
+      state.tableSearch = q;
+      renderLoadsTable();
+    }, 250);
+  });
+}
+
+function initTableSearch() {
+  const input = document.getElementById('tableSearch');
+  if (!input) return;
+  let debounce;
+  input.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      state.tableSearch = input.value.toLowerCase().trim();
+      renderLoadsTable();
+    }, 200);
+  });
+}
+
+/* ============================================
+   ADD LOAD FORM
+   ============================================ */
+function initForms() {
+  document.getElementById('addLoadForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const newLoad = {
+      id: state.loads.length + 1 + Math.floor(Math.random() * 1000),
+      from: document.getElementById('loadFrom').value,
+      to: document.getElementById('loadTo').value,
+      type: document.getElementById('loadType').value,
+      weight: parseFloat(document.getElementById('loadWeight').value),
+      date: document.getElementById('loadDate').value,
+      deliveryDate: document.getElementById('loadDeliveryDate').value || null,
+      vehicle: document.getElementById('loadVehicle').value,
+      price: parseInt(document.getElementById('loadPrice').value) || 0,
+      status: 'active',
+      source: document.getElementById('loadSource').value,
+      description: document.getElementById('loadDescription').value
+    };
+
+    if (!newLoad.from || !newLoad.to || !newLoad.type || !newLoad.weight || !newLoad.date) {
+      showToast('Lütfen zorunlu alanları doldurun', 'error');
+      return;
+    }
+
+    state.loads.unshift(newLoad);
+    e.target.reset();
+    renderDashboard();
+    renderLoadsTable();
+    updateCounts();
+    showToast('İlan başarıyla eklendi!', 'success');
+    switchView('loads');
+  });
+
+  document.getElementById('resetForm').addEventListener('click', () => {
+    document.getElementById('addLoadForm').reset();
+  });
+}
+
+/* ============================================
+   ROUTES
+   ============================================ */
+function getRoutes() {
+  const map = {};
+  state.loads.forEach(l => {
+    const key = `${l.from}|${l.to}`;
+    if (!map[key]) map[key] = { from: l.from, to: l.to, count: 0, totalWeight: 0 };
+    map[key].count++;
+    map[key].totalWeight += l.weight;
+  });
+  return Object.values(map);
+}
+
+function renderRoutes() {
+  const routes = getRoutes().sort((a, b) => b.count - a.count);
+  document.getElementById('routesGrid').innerHTML = routes.map(r => `
+    <div class="route-card">
+      <div class="route-card-header">
+        <div class="route-card-cities">${r.from} <i class="fas fa-arrow-right"></i> ${r.to}</div>
+        <span class="status-badge active">Aktif</span>
+      </div>
+      <div class="route-card-stats">
+        <div class="route-stat">
+          <span class="route-stat-value">${r.count}</span>
+          <span class="route-stat-label">İlan Sayısı</span>
+        </div>
+        <div class="route-stat">
+          <span class="route-stat-value">${r.totalWeight}t</span>
+          <span class="route-stat-label">Toplam Ağırlık</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================
+   SOURCES
+   ============================================ */
+function renderSources() {
+  document.getElementById('sourcesGrid').innerHTML = DEMO_SOURCES.map(s => `
+    <div class="source-card">
+      <div class="source-card-header">
+        <div class="source-card-icon" style="background:var(--${s.color === 'blue' ? 'blue-bg' : s.color === 'green' ? 'green-bg' : s.color === 'purple' ? 'purple-bg' : 'orange-bg'});color:var(--${s.color === 'blue' ? 'blue' : s.color})">
+          <i class="fas ${s.icon}"></i>
+        </div>
+        <div>
+          <div class="source-card-title">${s.name}</div>
+          <div class="source-card-type">${s.type}</div>
+        </div>
+      </div>
+      <div class="source-card-stats">
+        <div class="route-stat">
+          <span class="route-stat-value">${s.loads}</span>
+          <span class="route-stat-label">İlan</span>
+        </div>
+        <div class="route-stat">
+          <span class="route-stat-value" style="font-size:13px">${s.active ? 'Aktif' : 'Pasif'}</span>
+          <span class="route-stat-label">Durum</span>
+        </div>
+        <div class="route-stat">
+          <span class="route-stat-value" style="font-size:11px">${s.lastScan}</span>
+          <span class="route-stat-label">Son Tarama</span>
+        </div>
+      </div>
+      <div class="source-card-actions">
+        <button class="btn btn-sm btn-primary" onclick="showToast('${s.name} taranıyor...', 'info')"><i class="fas fa-sync"></i> Tara</button>
+        <button class="btn btn-sm btn-ghost" onclick="showToast('Kaynak ayarları', 'info')"><i class="fas fa-cog"></i> Ayarlar</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================
+   FAVORITES
+   ============================================ */
+function toggleFavorite(id) {
+  if (state.favorites.has(id)) {
+    state.favorites.delete(id);
+    showToast('Favorilerden kaldırıldı', 'info');
+  } else {
+    state.favorites.add(id);
+    showToast('Favorilere eklendi', 'success');
+  }
+  updateCounts();
+  renderDashboard();
+  renderLoadsTable();
+  if (state.currentView === 'favorites') renderFavorites();
+}
+
+function renderFavorites() {
+  const grid = document.getElementById('favoritesGrid');
+  const favLoads = state.loads.filter(l => state.favorites.has(l.id));
+
+  if (favLoads.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><i class="fas fa-star"></i><h3>Henüz favori ilan yok</h3><p>İlanları favorilere eklemek için yıldız simgesine tıklayın.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = favLoads.map(l => renderLoadCard(l)).join('');
+}
+
+function renderLoadCard(load) {
+  const isFav = state.favorites.has(load.id);
+  return `
+    <div class="load-card" onclick="openLoadModal(${load.id})">
+      <div class="load-card-header">
+        <div class="load-card-route">
+          <div class="load-card-city"><span class="city-dot from"></span> ${load.from}</div>
+          <div class="load-card-arrow"><i class="fas fa-arrow-down"></i></div>
+          <div class="load-card-city"><span class="city-dot to"></span> ${load.to}</div>
+        </div>
+        <div class="load-card-actions">
+          <button class="load-card-btn ${isFav ? 'favorited' : ''}" onclick="event.stopPropagation();toggleFavorite(${load.id})" title="Favori">
+            <i class="fas fa-star"></i>
+          </button>
+        </div>
+      </div>
+      <div class="load-card-meta">
+        <span class="meta-tag"><i class="fas fa-box"></i> ${load.type}</span>
+        <span class="meta-tag"><i class="fas fa-weight-hanging"></i> ${load.weight} ton</span>
+        <span class="meta-tag"><i class="fas fa-truck"></i> ${load.vehicle}</span>
+        <span class="meta-tag"><i class="fas fa-calendar"></i> ${formatDate(load.date)}</span>
+      </div>
+      <div class="load-card-footer">
+        <div class="load-card-source">
+          <span class="status-badge ${load.status}">${statusLabel(load.status)}</span>
+          <span style="margin-left:8px">${sourceLabel(load.source)}</span>
+        </div>
+        <div class="load-card-price">${load.price ? formatPrice(load.price) : '—'}</div>
+      </div>
+    </div>`;
+}
+
+/* ============================================
+   NOTIFICATIONS
+   ============================================ */
+function renderNotifications() {
+  document.getElementById('notifList').innerHTML = state.notifications.map(n => `
+    <div class="notif-item ${n.unread ? 'unread' : ''}">
+      <div class="notif-icon ${n.type}">
+        <i class="fas ${n.type === 'success' ? 'fa-check' : n.type === 'warning' ? 'fa-exclamation' : 'fa-info'}"></i>
+      </div>
+      <div class="notif-content">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-desc">${n.desc}</div>
+      </div>
+      <div class="notif-time">${n.time}</div>
+    </div>
+  `).join('');
+}
+
+/* ============================================
+   MODAL
+   ============================================ */
+function initModal() {
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalOverlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+}
+
+function openLoadModal(id) {
+  const load = state.loads.find(l => l.id === id);
+  if (!load) return;
+
+  const isFav = state.favorites.has(load.id);
+
+  document.getElementById('modalTitle').textContent = `İlan #L${String(load.id).padStart(4, '0')}`;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-route">
+      <div class="modal-city">
+        <div class="modal-city-label">Kalkış</div>
+        <div class="modal-city-name">${load.from}</div>
+      </div>
+      <div class="modal-route-arrow"><i class="fas fa-arrow-right"></i></div>
+      <div class="modal-city">
+        <div class="modal-city-label">Varış</div>
+        <div class="modal-city-name">${load.to}</div>
+      </div>
+    </div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Yük Tipi</span><span class="modal-detail-value">${load.type}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Ağırlık</span><span class="modal-detail-value">${load.weight} ton</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Araç Tipi</span><span class="modal-detail-value">${load.vehicle}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Yükleme Tarihi</span><span class="modal-detail-value">${formatDate(load.date)}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Teslim Tarihi</span><span class="modal-detail-value">${load.deliveryDate ? formatDate(load.deliveryDate) : '—'}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Durum</span><span class="modal-detail-value"><span class="status-badge ${load.status}">${statusLabel(load.status)}</span></span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Fiyat</span><span class="modal-detail-value" style="color:var(--green)">${load.price ? formatPrice(load.price) : 'Belirtilmemiş'}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Kaynak</span><span class="modal-detail-value">${sourceLabel(load.source)}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Açıklama</span><span class="modal-detail-value">${load.description || '—'}</span></div>
+    <div style="display:flex;gap:8px;margin-top:20px">
+      <button class="btn ${isFav ? 'btn-danger' : 'btn-primary'}" onclick="toggleFavorite(${load.id});openLoadModal(${load.id})">
+        <i class="fas fa-star"></i> ${isFav ? 'Favoriden Kaldır' : 'Favorilere Ekle'}
+      </button>
+      <button class="btn btn-ghost" onclick="closeModal()"><i class="fas fa-times"></i> Kapat</button>
+    </div>
+  `;
+
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+/* ============================================
+   HELPERS
+   ============================================ */
+function updateCounts() {
+  document.getElementById('loadCount').textContent = state.loads.length;
+  document.getElementById('favCount').textContent = state.favorites.size;
+  document.getElementById('notifCount').textContent = state.notifications.filter(n => n.unread).length;
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const parts = d.split('-');
+  if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
+  return d;
+}
+
+function formatPrice(p) {
+  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(p);
+}
+
+function statusLabel(s) {
+  const map = { active: 'Aktif', pending: 'Beklemede', completed: 'Tamamlandı', expired: 'Süresi Dolmuş' };
+  return map[s] || s;
+}
+
+function sourceLabel(s) {
+  const map = { manual: 'Manuel', user: 'Kullanıcı', partner: 'İş Ortağı', api: 'API' };
+  return map[s] || s;
+}
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const iconMap = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<i class="fas ${iconMap[type]}"></i><span class="toast-message">${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(100%)';
+    toast.style.transition = '0.25s ease';
+    setTimeout(() => toast.remove(), 250);
+  }, 2500);
+}

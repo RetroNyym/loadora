@@ -1,0 +1,31 @@
+{
+  "name": "loadora",
+  "version": "1.0.0",
+  "description": "LOADORA - Global Freight Network",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "dev": "electron . --dev"
+  },
+  "author": "LOADORA",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.loadora.app",
+    "productName": "LOADORA",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": ["tr_TR"],
+      "language": "1055"
+    }
+  }
+}

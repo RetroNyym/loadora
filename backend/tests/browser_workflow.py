@@ -144,6 +144,16 @@ def main() -> None:
             owner.locator("#adminNav").click()
             expect(owner.locator("#adminStats")).to_contain_text("Aktif yük ilanı")
             expect(owner.locator("#adminRecords")).to_contain_text(owner_name)
+            mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            open_workspace(mobile, errors)
+            mobile.locator("#mobileMenu").click()
+            expect(mobile.locator("#mobileMenu")).to_have_attribute("aria-expanded", "true")
+            mobile.locator('nav [data-view="settings"]').click()
+            expect(mobile.locator("#mobileMenu")).to_have_attribute("aria-expanded", "false")
+            mobile.locator("#settingTheme").select_option("light")
+            expect(mobile.locator("html")).to_have_attribute("data-theme", "light")
+            mobile.reload(wait_until="domcontentloaded")
+            expect(mobile.locator("html")).to_have_attribute("data-theme", "light")
             assert not errors, errors
             print("Chromium workflow passed: company and carrier registration, listing edit, vehicle publication, private messaging, notifications, matching, route map, sources, and administrator access.")
         except Exception:

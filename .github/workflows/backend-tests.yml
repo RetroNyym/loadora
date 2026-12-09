@@ -84,15 +84,26 @@ jobs:
       LOADORA_PORT: 18080
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare the routing test network
+        run: |
+          mkdir -p routing-data
+          cp backend/tests/route_fixture.osm routing-data/turkey.osm.xml
+          image=ghcr.io/project-osrm/osrm-backend:v6.0.0
+          docker run --rm -v "$PWD/routing-data:/map" "$image" osrm-extract -p /opt/car.lua /map/turkey.osm.xml
+          docker run --rm -v "$PWD/routing-data:/map" "$image" osrm-contract /map/turkey.osrm
       - name: Start the containerized preview
-        run: docker compose up --build --wait
+        run: docker compose -f compose.yaml -f compose.osrm.yaml up --build --wait
       - name: Verify web and source API
         run: |
           curl --fail --silent http://127.0.0.1:18080/app/ | grep 'LOADORA' >/dev/null
           test "$(curl --fail --silent http://127.0.0.1:18080/api/loads/sources)" = '[]'
+          curl --fail --silent --get http://127.0.0.1:18080/api/routes/analysis \
+            --data-urlencode 'from_city=Ankara' --data-urlencode 'from_district=Çankaya' \
+            --data-urlencode 'to_city=İstanbul' --data-urlencode 'to_district=Kadıköy' |
+            python -c 'import json,sys; result=json.load(sys.stdin); assert result["driving"]["distance_km"] >= result["straight_line_km"], result; assert len(result["driving"]["points"]) >= 2, result'
       - name: Show container logs on failure
         if: failure()
-        run: docker compose logs
+        run: docker compose -f compose.yaml -f compose.osrm.yaml logs
       - name: Stop preview
         if: always()
-        run: docker compose down -v
+        run: docker compose -f compose.yaml -f compose.osrm.yaml down -v

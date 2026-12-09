@@ -142,7 +142,7 @@ docker compose exec api python create_admin.py --email operator@example.org --us
 
 The web preview is at http://127.0.0.1:8000/app/. PostgreSQL data lives in the Compose volume. The Windows app can connect to the same preview on this computer. For remote clients, put an HTTPS reverse proxy in front of the API and pass its HTTPS origin through `LOADORA_SERVER_URL`.
 
-Set `ROUTING_OSRM_URL` to an approved OSRM origin for road routing. To enable scheduled partner imports, set `LOADORA_APPROVED_FEEDS` and start the optional worker with `docker compose --profile feeds up -d`.
+Set `ROUTING_OSRM_URL` to an approved OSRM origin for road routing. To run OSRM with the preview, preprocess a Türkiye OpenStreetMap extract with the OSRM v6.0.0 car profile using `osrm-extract` and `osrm-contract`. Place the resulting `turkey.osrm*` files in `routing-data/` and run `docker compose -f compose.yaml -f compose.osrm.yaml up --build --wait`. The road estimate uses a car profile. Commercial vehicle limits require a suitable routing profile. To enable scheduled partner imports, set `LOADORA_APPROVED_FEEDS` and start the optional worker with `docker compose --profile feeds up -d`.
 
 ## Build EXE
 

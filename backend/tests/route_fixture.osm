@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="LOADORA synthetic routing fixture">
+  <node id="1" lat="39.885332" lon="32.855497"/>
+  <node id="2" lat="40.250000" lon="31.800000"/>
+  <node id="3" lat="40.750000" lon="30.400000"/>
+  <node id="4" lat="40.991295" lon="29.024563"/>
+  <way id="1">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/>
+    <tag k="highway" v="primary"/><tag k="name" v="CI test road"/>
+  </way>
+</osm>

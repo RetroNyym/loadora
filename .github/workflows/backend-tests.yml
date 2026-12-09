@@ -70,3 +70,26 @@ jobs:
           path: |
             backend/browser-*.png
             backend/browser-server.log
+
+
+  self-hosted-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: ci-test-only
+      SECRET_KEY: github-actions-test-secret-not-for-production-123456789
+      LOADORA_PORT: 18080
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the containerized preview
+        run: docker compose up --build --wait
+      - name: Verify web and source API
+        run: |
+          curl --fail --silent http://127.0.0.1:18080/app/ | grep -q 'LOADORA'
+          test "$(curl --fail --silent http://127.0.0.1:18080/api/loads/sources)" = '[]'
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop preview
+        if: always()
+        run: docker compose down -v

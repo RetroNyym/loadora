@@ -131,6 +131,19 @@ Local listings stay in the local workspace. Listings published in the shared wor
 
 See [backend/README.md](backend/README.md) for full API documentation.
 
+## Self-hosted preview
+
+Copy `.env.deploy.example` to `.env`. Generate and store two independent secrets using `python -c "import secrets; print(secrets.token_hex(32))"`, then fill in `POSTGRES_PASSWORD` and `SECRET_KEY`.
+
+```bash
+docker compose up --build --wait
+docker compose exec api python create_admin.py --email operator@example.org --username operator
+```
+
+The web preview is at http://127.0.0.1:8000/app/. PostgreSQL data lives in the Compose volume. The Windows app can connect to the same preview on this computer. For remote clients, put an HTTPS reverse proxy in front of the API and pass its HTTPS origin through `LOADORA_SERVER_URL`.
+
+Set `ROUTING_OSRM_URL` to an approved OSRM origin for road routing. To enable scheduled partner imports, set `LOADORA_APPROVED_FEEDS` and start the optional worker with `docker compose --profile feeds up -d`.
+
 ## Build EXE
 
 ```bash

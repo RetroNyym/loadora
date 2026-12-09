@@ -91,3 +91,46 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         assert vehicle_id not in {vehicle["id"] for vehicle in client.get("/api/vehicles/").json()}
         assert client.put(vehicle_endpoint, headers=headers, json={"status": "available"}).status_code == 200
         assert vehicle_id in {vehicle["id"] for vehicle in client.get("/api/vehicles/").json()}
+
+
+        def create_listing(title, origin, destination, date, **fields):
+            response = client.post(
+                "/api/loads/",
+                headers=other_headers,
+                json={
+                    "title": title,
+                    "from_city": origin,
+                    "to_city": destination,
+                    "loading_date": date,
+                    "vehicle_type": "Kamyon",
+                    "weight": 12,
+                    **fields,
+                },
+            )
+            assert response.status_code == 200, response.text
+            return response.json()["id"]
+
+        outbound = create_listing(
+            "Gidiş", "ANKARA", "İZMİR", "2099-01-10T00:00:00",
+            delivery_date="2099-01-12T00:00:00",
+        )
+        matching_return = create_listing(
+            "Dönüş", "İzmir", "Ankara", "2099-01-12T00:00:00", is_return_load=True,
+        )
+        create_listing("Erken dönüş", "İzmir", "Ankara", "2099-01-11T00:00:00")
+        create_listing("Başka hedef", "İzmir", "Bursa", "2099-01-12T00:00:00")
+        unsuitable = client.post(
+            "/api/vehicles/",
+            headers=headers,
+            json={
+                "plate": "06 TEST 002", "vehicle_type": "Kamyon",
+                "current_city": "Ankara", "capacity_ton": 3,
+            },
+        )
+        assert unsuitable.status_code == 200, unsuitable.text
+        recommendations = client.get(f"/api/loads/{outbound}/recommendations")
+        assert recommendations.status_code == 200, recommendations.text
+        matches = recommendations.json()
+        assert [vehicle["id"] for vehicle in matches["vehicles"]] == [vehicle_id]
+        assert "plate" not in matches["vehicles"][0]
+        assert [load["id"] for load in matches["return_loads"]] == [matching_return]

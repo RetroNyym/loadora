@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
+from app.schemas.vehicle import PublicVehicleResponse
 
 class LoadCreate(BaseModel):
     title: str
@@ -86,3 +87,8 @@ class LoadResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class LoadRecommendations(BaseModel):
+    vehicles: list[PublicVehicleResponse]
+    return_loads: list[LoadResponse]

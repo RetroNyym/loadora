@@ -372,6 +372,7 @@ function initForms() {
       price: Number(document.getElementById('loadPrice').value || 0),
       status: 'active',
       source: document.getElementById('loadSource').value,
+      isReturnLoad: document.getElementById('loadIsReturn').checked,
       description: document.getElementById('loadDescription').value
     };
 
@@ -391,6 +392,7 @@ function initForms() {
         const payload = {
           title: `${newLoad.from} – ${newLoad.to} · ${newLoad.type}`,
           description: newLoad.description,
+          is_return_load: newLoad.isReturnLoad,
           from_city: newLoad.from,
           to_city: newLoad.to,
           load_type: newLoad.type,
@@ -640,6 +642,7 @@ function openLoadModal(id) {
   `;
 
   document.getElementById('modalOverlay').classList.add('active');
+  if (sharedWeb) addLoadRecommendations(load.id);
 }
 
 function closeModal() {
@@ -710,7 +713,8 @@ function fromApiLoad(load) {
     price: load.price,
     status: load.status,
     source: load.source,
-    description: load.description || ''
+    description: load.description || '',
+    isReturnLoad: load.is_return_load
   };
 }
 
@@ -880,6 +884,7 @@ function editLoad(id) {
       input.value = inputValue;
     }
   }
+  document.getElementById('loadIsReturn').checked = Boolean(load.isReturnLoad);
   document.getElementById('loadFormTitle').textContent = 'İlanı Düzenle';
   document.getElementById('resetForm').textContent = 'Düzenlemeyi İptal Et';
   closeModal();
@@ -910,4 +915,54 @@ async function removeLoad(id, button) {
   } finally {
     button.disabled = false;
   }
+}
+
+
+function addLoadRecommendations(id) {
+  const panel = document.createElement('section');
+  const button = document.createElement('button');
+  button.className = 'btn btn-ghost';
+  button.type = 'button';
+  button.textContent = 'Uygun araçları ve dönüş yüklerini göster';
+  const results = document.createElement('div');
+  results.setAttribute('aria-live', 'polite');
+  panel.append(button, results);
+  document.getElementById('modalBody').append(panel);
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    results.textContent = 'Öneriler yükleniyor…';
+    try {
+      const { vehicles, return_loads: returnLoads } = await api.getLoadRecommendations(id);
+      results.replaceChildren();
+      appendRecommendations(results, 'Uygun araçlar', vehicles.map(vehicle =>
+        `${vehicle.vehicle_type} · ${vehicle.current_city} · ${vehicle.capacity_ton} ton`));
+      appendRecommendations(results, 'Dönüş yükleri', returnLoads.map(load => {
+        const item = document.createElement('button');
+        item.className = 'btn btn-ghost';
+        item.type = 'button';
+        item.textContent = `${load.title} · ${formatDate(load.loading_date.slice(0, 10))}`;
+        item.addEventListener('click', () => {
+          if (!state.loads.some(existing => existing.id === load.id)) state.loads.push(fromApiLoad(load));
+          openLoadModal(load.id);
+        });
+        return item;
+      }));
+      button.remove();
+    } catch (error) {
+      results.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+}
+
+function appendRecommendations(container, title, items) {
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const list = document.createElement('ul');
+  for (const value of items.length ? items : ['Öneri bulunamadı.']) {
+    const item = document.createElement('li');
+    item.append(value);
+    list.append(item);
+  }
+  container.append(heading, list);
 }

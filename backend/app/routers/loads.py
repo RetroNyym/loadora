@@ -1,15 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import or_, and_
+from sqlalchemy import func, or_
 from typing import Optional
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from app.database import get_db
-from app.models import Load
+from app.models import Load, User, Vehicle
 from app.models.load import LoadStatus
-from app.schemas.load import LoadCreate, LoadUpdate, LoadResponse, LoadSearch
+from app.schemas.load import LoadCreate, LoadUpdate, LoadResponse, LoadRecommendations
 from app.auth import get_current_user
-from app.models import User
+from app.models.vehicle import VehicleStatus
 
 router = APIRouter(prefix="/api/loads", tags=["loads"])
 
@@ -145,3 +146,55 @@ def toggle_favorite(
     load.favorite_count = (load.favorite_count or 0) + 1
     db.commit()
     return {"message": "Favorilere eklendi", "favorite_count": load.favorite_count}
+
+
+def city_key(column):
+    return func.lower(func.translate(func.trim(column), "Iİ", "ıi"))
+
+
+@router.get("/{load_id}/recommendations", response_model=LoadRecommendations)
+def recommend_for_load(
+    load_id: int,
+    limit: int = Query(8, ge=1, le=20),
+    db: Session = Depends(get_db),
+):
+    load = db.get(Load, load_id)
+    if load is None:
+        raise HTTPException(status_code=404, detail="İlan bulunamadı")
+
+    today = datetime.now(ZoneInfo("Europe/Istanbul")).replace(
+        hour=0, minute=0, second=0, microsecond=0, tzinfo=None
+    )
+    vehicles = []
+    if load.status == LoadStatus.active and load.loading_date >= today and load.weight and load.weight > 0:
+        query = db.query(Vehicle).filter(
+            Vehicle.status == VehicleStatus.available,
+            city_key(Vehicle.current_city) == city_key(load.from_city),
+            Vehicle.capacity_ton >= load.weight,
+            Vehicle.user_id != load.user_id,
+        )
+        if load.vehicle_type:
+            query = query.filter(Vehicle.vehicle_type == load.vehicle_type)
+        if load.vehicle_type == "Frigorifik":
+            query = query.filter(Vehicle.has_refrigeration.is_(True))
+        vehicles = query.order_by(Vehicle.capacity_ton.asc(), Vehicle.id.desc()).limit(limit).all()
+
+    earliest_return = max(today, load.delivery_date or load.loading_date)
+    returns = (
+        db.query(Load)
+        .filter(
+            Load.id != load.id,
+            Load.status == LoadStatus.active,
+            city_key(Load.from_city) == city_key(load.to_city),
+            city_key(Load.to_city) == city_key(load.from_city),
+            Load.loading_date >= earliest_return,
+        )
+    )
+    if load.vehicle_type:
+        returns = returns.filter(or_(Load.vehicle_type.is_(None), Load.vehicle_type == load.vehicle_type))
+    return {
+        "vehicles": vehicles,
+        "return_loads": returns.order_by(Load.loading_date, Load.is_return_load.desc(), Load.id)
+        .limit(limit)
+        .all(),
+    }

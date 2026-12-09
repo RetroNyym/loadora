@@ -79,6 +79,10 @@ class LoadoraAPI {
     return await this.get(`/loads/${id}`);
   }
 
+  async getLoadRecommendations(id) {
+    return this.get(`/loads/${id}/recommendations`);
+  }
+
   async createLoad(data) {
     return await this.post('/loads/', data);
   }

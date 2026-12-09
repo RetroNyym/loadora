@@ -1,17 +1,30 @@
+from pathlib import Path
 from datetime import date, timedelta
 from os import environ
 from uuid import uuid4
 
 from playwright.sync_api import Page, expect, sync_playwright
 
+from app.database import SessionLocal
+from app.models import User
+
 
 BASE_URL = environ.get("LOADORA_BROWSER_URL", "http://127.0.0.1:8000")
 PASSWORD = "browser-workflow-test-password"
+LEAFLET = Path(__file__).resolve().parents[1] / "browser-assets/package/dist"
 
 
 def open_workspace(page: Page, errors: list[str]) -> None:
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("https://**/*", lambda route: route.abort())
+    for asset in ("leaflet.js", "leaflet.css"):
+        page.route(
+            f"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/{asset}",
+            lambda route, asset=asset: route.fulfill(
+                path=LEAFLET / asset,
+                headers={"Access-Control-Allow-Origin": "*"},
+            ),
+        )
     page.goto(f"{BASE_URL}/app/", wait_until="domcontentloaded")
     expect(page.locator("#accountButton")).to_be_visible()
 
@@ -117,8 +130,22 @@ def main() -> None:
             owner.locator("#routeToDistrict").select_option("Kadıköy")
             owner.locator('#routeAnalysisForm [type="submit"]').click()
             expect(owner.locator("#routeAnalysisFeedback")).to_contain_text("Kuş uçuşu")
+            expect(owner.locator("#routeMap .leaflet-overlay-pane canvas")).to_be_visible()
+            expect(owner.locator("#routeMap .leaflet-control-attribution")).to_contain_text("OpenStreetMap")
+
+            owner.locator('nav [data-view="sources"]').click()
+            expect(owner.locator("#sourcesGrid")).to_contain_text("Manuel ekleme")
+
+            with SessionLocal.begin() as db:
+                db.query(User).filter_by(username=owner_name).one().role = "admin"
+            owner.reload(wait_until="domcontentloaded")
+            expect(owner.locator("#adminNav")).to_be_visible()
+            expect(carrier.locator("#adminNav")).not_to_be_visible()
+            owner.locator("#adminNav").click()
+            expect(owner.locator("#adminStats")).to_contain_text("Aktif yük ilanı")
+            expect(owner.locator("#adminRecords")).to_contain_text(owner_name)
             assert not errors, errors
-            print("Chromium workflow passed: company and carrier registration, listing edit, vehicle publication, private messaging, notifications, matching, and district route analysis.")
+            print("Chromium workflow passed: company and carrier registration, listing edit, vehicle publication, private messaging, notifications, matching, route map, sources, and administrator access.")
         except Exception:
             owner.screenshot(path="browser-owner.png", full_page=True)
             carrier.screenshot(path="browser-carrier.png", full_page=True)

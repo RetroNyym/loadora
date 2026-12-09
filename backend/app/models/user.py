@@ -22,6 +22,7 @@ class User(Base):
 
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=True)
 
+    company = relationship("Company", back_populates="users")
     loads = relationship("Load", back_populates="user")
     vehicles = relationship("Vehicle", back_populates="user")
     bids = relationship("Bid", back_populates="user")

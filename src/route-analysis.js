@@ -1,6 +1,8 @@
 let routeMap;
 let routeLayers;
 let mappingLibrary;
+let listingGeography;
+let geographyRequest;
 
 async function initRouteAnalysis() {
   const panel = document.getElementById('routeAnalysis');
@@ -10,9 +12,18 @@ async function initRouteAnalysis() {
   panel.style.display = '';
 
   try {
-    const response = await fetch('/app/src/turkiye-geography.json');
-    if (!response.ok) throw new Error('İl ve ilçe verileri yüklenemedi.');
-    const geography = await response.json();
+    const geography = await loadGeography();
+    listingGeography = geography;
+    for (const [city, district] of [
+      ['loadFrom', 'loadFromDistrict'], ['loadTo', 'loadToDistrict'],
+      ['vehicleCity', 'vehicleDistrict'], ['vehicleFilterCity', 'vehicleFilterDistrict']
+    ]) {
+      const cityInput = document.getElementById(city);
+      const districtInput = document.getElementById(district);
+      districtInput.closest('[data-district-field]').hidden = false;
+      setListingDistrict(city, district);
+      cityInput.addEventListener('change', () => setListingDistrict(city, district));
+    }
     for (const [provinceField, districtField] of [
       ['routeFromCity', 'routeFromDistrict'], ['routeToCity', 'routeToDistrict']
     ]) {
@@ -101,4 +112,23 @@ async function showRouteMap(route) {
   }
   routeMap.invalidateSize();
   routeMap.fitBounds(L.latLngBounds([...points, route.from, route.to]), { padding: [24, 24], maxZoom: 12 });
+}
+
+
+function loadGeography() {
+  return geographyRequest ??= fetch('/app/src/turkiye-geography.json').then(response => {
+    if (!response.ok) throw new Error('İl ve ilçe verileri yüklenemedi.');
+    return response.json();
+  });
+}
+
+function setListingDistrict(cityId, districtId, selected = '') {
+  if (!listingGeography) return;
+  const city = document.getElementById(cityId).value;
+  const district = document.getElementById(districtId);
+  district.replaceChildren(new Option('İl geneli', ''));
+  const names = Object.keys(listingGeography[city]?.districts || {});
+  names.sort((a, b) => a.localeCompare(b, 'tr'));
+  for (const name of names) district.add(new Option(name, name));
+  district.value = selected || '';
 }

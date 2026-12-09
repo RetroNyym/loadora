@@ -4,7 +4,7 @@ from typing import Optional
 import json
 import os
 from math import asin, cos, radians, sin, sqrt
-from pathlib import Path
+from app.geography import get_coordinates
 
 import httpx
 from app.database import get_db
@@ -13,24 +13,6 @@ from app.auth import get_current_user
 from app.models import User
 
 router = APIRouter(prefix="/api/routes", tags=["routes"])
-
-GEOGRAPHY = json.loads(
-    (Path(__file__).resolve().parents[3] / "src" / "turkiye-geography.json")
-    .read_text(encoding="utf-8")
-)
-
-
-def get_coordinates(city: str, district: Optional[str]):
-    province = GEOGRAPHY.get(city)
-    if province is None:
-        raise HTTPException(status_code=422, detail="İl bulunamadı")
-    if district is None:
-        return province["center"]
-    coordinates = province["districts"].get(district)
-    if coordinates is None:
-        raise HTTPException(status_code=422, detail="İlçe seçilen ile ait değil")
-    return coordinates
-
 
 def straight_line_km(origin, destination):
     lat1, lon1 = map(radians, origin)

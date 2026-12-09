@@ -21,7 +21,9 @@ class Load(Base):
     description = Column(Text)
 
     from_city = Column(String(100), nullable=False, index=True)
+    from_district = Column(String(100), nullable=True)
     to_city = Column(String(100), nullable=False, index=True)
+    to_district = Column(String(100), nullable=True)
     from_address = Column(String(300))
     to_address = Column(String(300))
     from_lat = Column(Float)

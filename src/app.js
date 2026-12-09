@@ -379,6 +379,8 @@ function initForms() {
       price: Number(document.getElementById('loadPrice').value || 0),
       status: 'active',
       source: document.getElementById('loadSource').value,
+      fromDistrict: document.getElementById('loadFromDistrict').value || null,
+      toDistrict: document.getElementById('loadToDistrict').value || null,
       isReturnLoad: document.getElementById('loadIsReturn').checked,
       description: document.getElementById('loadDescription').value
     };
@@ -401,7 +403,9 @@ function initForms() {
           description: newLoad.description,
           is_return_load: newLoad.isReturnLoad,
           from_city: newLoad.from,
+          from_district: newLoad.fromDistrict,
           to_city: newLoad.to,
+          to_district: newLoad.toDistrict,
           load_type: newLoad.type,
           weight: newLoad.weight,
           vehicle_type: newLoad.vehicle || null,
@@ -410,6 +414,10 @@ function initForms() {
           delivery_date: newLoad.deliveryDate ? `${newLoad.deliveryDate}T00:00:00` : null
         };
         if (editingId !== null) delete payload.title;
+        if (editingId !== null && !listingGeography) {
+          delete payload.from_district;
+          delete payload.to_district;
+        }
         const saved = editingId === null
           ? await api.createLoad(payload)
           : await api.updateLoad(editingId, payload);
@@ -620,12 +628,12 @@ function openLoadModal(id) {
     <div class="modal-route">
       <div class="modal-city">
         <div class="modal-city-label">Kalkış</div>
-        <div class="modal-city-name">${escapeHtml(load.from)}</div>
+        <div class="modal-city-name">${escapeHtml([load.from, load.fromDistrict].filter(Boolean).join(" / "))}</div>
       </div>
       <div class="modal-route-arrow"><i class="fas fa-arrow-right"></i></div>
       <div class="modal-city">
         <div class="modal-city-label">Varış</div>
-        <div class="modal-city-name">${escapeHtml(load.to)}</div>
+        <div class="modal-city-name">${escapeHtml([load.to, load.toDistrict].filter(Boolean).join(" / "))}</div>
       </div>
     </div>
     <div class="modal-detail-row"><span class="modal-detail-label">Yük Tipi</span><span class="modal-detail-value">${escapeHtml(load.type)}</span></div>
@@ -725,7 +733,9 @@ function fromApiLoad(load) {
     id: Number(load.id),
     ownerId: Number(load.user_id),
     from: load.from_city,
+    fromDistrict: load.from_district,
     to: load.to_city,
+    toDistrict: load.to_district,
     type: load.load_type || '—',
     weight: load.weight ?? '—',
     date: load.loading_date.slice(0, 10),
@@ -884,6 +894,8 @@ function resetLoadForm() {
   const form = document.getElementById('addLoadForm');
   form.querySelectorAll('[data-edit-option]').forEach(option => option.remove());
   form.reset();
+  setListingDistrict('loadFrom', 'loadFromDistrict');
+  setListingDistrict('loadTo', 'loadToDistrict');
   document.getElementById('loadFormTitle').textContent = 'Yeni İlan Ekle';
   document.getElementById('resetForm').textContent = 'Temizle';
 }
@@ -923,6 +935,8 @@ function editLoad(id) {
       input.value = inputValue;
     }
   }
+  setListingDistrict('loadFrom', 'loadFromDistrict', load.fromDistrict);
+  setListingDistrict('loadTo', 'loadToDistrict', load.toDistrict);
   document.getElementById('loadIsReturn').checked = Boolean(load.isReturnLoad);
   document.getElementById('loadFormTitle').textContent = 'İlanı Düzenle';
   document.getElementById('resetForm').textContent = 'Düzenlemeyi İptal Et';

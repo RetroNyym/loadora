@@ -7,7 +7,9 @@ class LoadCreate(BaseModel):
     title: str
     description: Optional[str] = None
     from_city: str
+    from_district: Optional[str] = None
     to_city: str
+    to_district: Optional[str] = None
     from_address: Optional[str] = None
     to_address: Optional[str] = None
     from_lat: Optional[float] = None
@@ -32,7 +34,9 @@ class LoadUpdate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
     from_city: Optional[str] = None
+    from_district: Optional[str] = None
     to_city: Optional[str] = None
+    to_district: Optional[str] = None
     load_type: Optional[str] = None
     weight: Optional[float] = None
     vehicle_type: Optional[str] = None
@@ -45,7 +49,9 @@ class LoadUpdate(BaseModel):
 
 class LoadSearch(BaseModel):
     from_city: Optional[str] = None
+    from_district: Optional[str] = None
     to_city: Optional[str] = None
+    to_district: Optional[str] = None
     load_type: Optional[str] = None
     vehicle_type: Optional[str] = None
     min_weight: Optional[float] = None
@@ -62,7 +68,9 @@ class LoadResponse(BaseModel):
     title: str
     description: Optional[str] = None
     from_city: str
+    from_district: Optional[str] = None
     to_city: str
+    to_district: Optional[str] = None
     from_address: Optional[str] = None
     to_address: Optional[str] = None
     load_type: Optional[str] = None

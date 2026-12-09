@@ -15,6 +15,7 @@ class VehicleCreate(BaseModel):
     width_m: Optional[float] = None
     height_m: Optional[float] = None
     current_city: Optional[str] = None
+    current_district: Optional[str] = None
     current_lat: Optional[float] = None
     current_lng: Optional[float] = None
     has_refrigeration: bool = False
@@ -33,6 +34,7 @@ class VehicleUpdate(BaseModel):
     model: Optional[str] = None
     capacity_ton: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
     current_city: Optional[str] = None
+    current_district: Optional[str] = None
     current_lat: Optional[float] = None
     current_lng: Optional[float] = None
     status: VehicleStatus = Field(default=VehicleStatus.available)
@@ -53,6 +55,7 @@ class PublicVehicleResponse(BaseModel):
     capacity_ton: Optional[float] = None
     capacity_m3: Optional[float] = None
     current_city: Optional[str] = None
+    current_district: Optional[str] = None
     status: str
     has_refrigeration: bool
     has_adr: bool

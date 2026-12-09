@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LOADORA — Global Freight Network</title>
   <link rel="stylesheet" href="src/styles.css">
+  <style>[data-district-field][hidden] { display: none }</style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
@@ -323,10 +324,12 @@
                       <label>Nereden *</label>
                       <select id="loadFrom" required><option value="">Şehir seçin</option></select>
                     </div>
+                    <div class="form-field" data-district-field hidden><label for="loadFromDistrict">Kalkış ilçesi</label><select id="loadFromDistrict" name="from_district"><option value="">İl geneli</option></select></div>
                     <div class="form-field">
                       <label>Nereye *</label>
                       <select id="loadTo" required><option value="">Şehir seçin</option></select>
                     </div>
+                    <div class="form-field" data-district-field hidden><label for="loadToDistrict">Varış ilçesi</label><select id="loadToDistrict" name="to_district"><option value="">İl geneli</option></select></div>
                   </div>
                   <div class="form-row">
                     <div class="form-field">
@@ -417,6 +420,7 @@
                 <label for="vehicleFilterCity">Bulunduğu il</label>
                 <select id="vehicleFilterCity" name="current_city"><option value="">Tüm iller</option></select>
               </div>
+                    <div class="form-field" data-district-field hidden><label for="vehicleFilterDistrict">İlçe</label><select id="vehicleFilterDistrict" name="current_district"><option value="">İl geneli</option></select></div>
               <div class="form-field">
                 <label for="vehicleFilterCapacity">En az kapasite (ton)</label>
                 <input id="vehicleFilterCapacity" name="min_capacity" type="number" min="0" step="any">
@@ -434,6 +438,7 @@
                 <div class="form-field"><label for="vehiclePlate">Plaka</label><input id="vehiclePlate" name="plate" maxlength="20" required></div>
                 <div class="form-field"><label for="vehicleType">Araç tipi</label><select id="vehicleType" name="vehicle_type" required></select></div>
                 <div class="form-field"><label for="vehicleCity">Bulunduğu il</label><select id="vehicleCity" name="current_city" required><option value="">İl seçin</option></select></div>
+                    <div class="form-field" data-district-field hidden><label for="vehicleDistrict">Bulunduğu ilçe</label><select id="vehicleDistrict" name="current_district"><option value="">İl geneli</option></select></div>
                 <div class="form-field"><label for="vehicleCapacity">Kapasite (ton)</label><input id="vehicleCapacity" name="capacity_ton" type="number" min="0.01" step="any" required></div>
               </div>
               <div class="form-row">

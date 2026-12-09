@@ -93,7 +93,7 @@ function renderVehicle(vehicle, mine) {
   const title = document.createElement('h3');
   title.textContent = mine ? `${vehicle.plate} · ${vehicle.vehicle_type}` : vehicle.vehicle_type;
   const route = document.createElement('p');
-  route.textContent = `${vehicle.current_city || 'İl belirtilmemiş'} · ${vehicle.capacity_ton == null ? 'Kapasite belirtilmemiş' : `${vehicle.capacity_ton} ton`}`;
+  route.textContent = `${[vehicle.current_city, vehicle.current_district].filter(Boolean).join(' / ') || 'İl belirtilmemiş'} · ${vehicle.capacity_ton == null ? 'Kapasite belirtilmemiş' : `${vehicle.capacity_ton} ton`}`;
   const features = document.createElement('p');
   features.textContent = [
     vehicleStates[vehicle.status],
@@ -138,12 +138,14 @@ async function publishVehicle(event) {
       plate: data.get('plate').trim().toLocaleUpperCase('tr'),
       vehicle_type: data.get('vehicle_type'),
       current_city: data.get('current_city'),
+      current_district: data.get('current_district') || null,
       capacity_ton: Number(data.get('capacity_ton')),
       is_available_for_return: data.has('is_available_for_return'),
       has_refrigeration: data.has('has_refrigeration'),
       has_adr: data.has('has_adr')
     });
     form.reset();
+    setListingDistrict('vehicleCity', 'vehicleDistrict');
     refreshVehicles();
     showToast('Araç ilanı yayınlandı.', 'success');
   } catch (error) {

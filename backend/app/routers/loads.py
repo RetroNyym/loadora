@@ -6,6 +6,7 @@ from typing import Optional
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from app.database import get_db
+from app.geography import validate_district
 from app.models import Load, User, Vehicle
 from app.models.load import LoadStatus
 from app.schemas.load import LoadCreate, LoadUpdate, LoadResponse, LoadRecommendations
@@ -73,6 +74,8 @@ def create_load(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    validate_district(load.from_city, load.from_district)
+    validate_district(load.to_city, load.to_district)
     new_load = Load(
         **load.model_dump(),
         user_id=current_user.id,
@@ -105,7 +108,16 @@ def update_load(
     if load.user_id != current_user.id and current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Bu ilanı düzenleme yetkiniz yok")
 
-    for key, value in load_update.model_dump(exclude_unset=True).items():
+    changes = load_update.model_dump(exclude_unset=True)
+    if "from_city" in changes or "from_district" in changes:
+        if "from_city" in changes and changes["from_city"] != load.from_city:
+            changes.setdefault("from_district", None)
+        validate_district(changes.get("from_city", load.from_city), changes.get("from_district", load.from_district))
+    if "to_city" in changes or "to_district" in changes:
+        if "to_city" in changes and changes["to_city"] != load.to_city:
+            changes.setdefault("to_district", None)
+        validate_district(changes.get("to_city", load.to_city), changes.get("to_district", load.to_district))
+    for key, value in changes.items():
         setattr(load, key, value)
     db.commit()
     db.refresh(load)

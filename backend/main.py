@@ -1,13 +1,19 @@
 import os
 from pathlib import Path
 from fastapi import FastAPI
+from sqlalchemy import text
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 from app.routers import auth, loads, vehicles, users, routes, bids, messages, notifications, admin
 
-Base.metadata.create_all(bind=engine)
+with engine.begin() as connection:
+    connection.execute(text("SELECT pg_advisory_xact_lock(759835101)"))
+    Base.metadata.create_all(bind=connection)
+    connection.execute(text("ALTER TABLE loads ADD COLUMN IF NOT EXISTS from_district VARCHAR(100)"))
+    connection.execute(text("ALTER TABLE loads ADD COLUMN IF NOT EXISTS to_district VARCHAR(100)"))
+    connection.execute(text("ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS current_district VARCHAR(100)"))
 
 app = FastAPI(
     title="LOADORA Türkiye API",

@@ -144,6 +144,10 @@ class LoadoraAPI {
     return await this.get(`/messages/?${query}`);
   }
 
+  async markMessageRead(id) {
+    return this.put(`/messages/${id}/read`);
+  }
+
   async getUnreadMessageCount() {
     return await this.get('/messages/unread/count');
   }

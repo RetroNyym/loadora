@@ -46,6 +46,10 @@
             <i class="fas fa-star"></i>
             <span class="nav-badge fav" id="favCount">0</span>
           </button>
+          <button class="nav-item" id="messagesNav" data-view="messages" title="Mesajlar" aria-label="Mesajlar" style="display:none">
+            <i class="fas fa-envelope"></i>
+            <span class="nav-badge" id="messageCount">0</span>
+          </button>
           <button class="nav-item" data-view="notifications" title="Bildirimler">
             <i class="fas fa-bell"></i>
             <span class="nav-badge notif" id="notifCount">3</span>
@@ -485,6 +489,13 @@
         </section>
 
         <!-- NOTIFICATIONS VIEW -->
+        <section class="view" id="view-messages">
+          <div class="view-header"><h1>Mesajlar</h1></div>
+          <p role="status" id="messageStatus"></p>
+          <div class="notif-list" id="messageList"></div>
+          <button type="button" class="btn btn-ghost" id="messageMore" style="display:none">Daha eski mesajlar</button>
+        </section>
+
         <section class="view" id="view-notifications">
           <div class="view-header">
             <div>
@@ -492,7 +503,10 @@
               <p>Son güncellemeler ve uyarılar.</p>
             </div>
           </div>
+          <p role="status" id="notificationStatus"></p>
+          <button type="button" class="btn btn-ghost" id="notificationMarkAll" style="display:none">Tümünü okundu işaretle</button>
           <div class="notif-list" id="notifList"></div>
+          <button type="button" class="btn btn-ghost" id="notificationMore" style="display:none">Daha eski bildirimler</button>
         </section>
 
         <!-- SETTINGS VIEW -->
@@ -645,8 +659,23 @@
       </div>
     </form>
   </dialog>
+  <dialog id="messageDialog" class="form-card" aria-labelledby="messageDialogTitle">
+    <h2 id="messageDialogTitle">Mesaj gönder</h2>
+    <form id="messageForm">
+      <div class="form-field">
+        <label for="messageContent">Mesajınız</label>
+        <textarea required maxlength="4000" id="messageContent" name="content" rows="5"></textarea>
+      </div>
+      <p role="status" id="messageFeedback"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Gönder</button>
+        <button type="button" class="btn btn-ghost" id="messageClose">Kapat</button>
+      </div>
+    </form>
+  </dialog>
   <script src="src/api.js"></script>
   <script src="src/app.js"></script>
   <script src="src/vehicles.js"></script>
+  <script src="src/communication.js"></script>
 </body>
 </html>

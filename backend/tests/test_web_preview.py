@@ -17,7 +17,7 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         page = client.get("/app/")
         assert page.status_code == 200
         assert page.headers["content-type"].startswith("text/html")
-        for asset in ("styles.css", "api.js", "app.js", "vehicles.js"):
+        for asset in ("styles.css", "api.js", "app.js", "vehicles.js", "communication.js"):
             assert f"src/{asset}" in page.text
             assert client.get(f"/app/src/{asset}").status_code == 200
 
@@ -134,3 +134,28 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         assert [vehicle["id"] for vehicle in matches["vehicles"]] == [vehicle_id]
         assert "plate" not in matches["vehicles"][0]
         assert [load["id"] for load in matches["return_loads"]] == [matching_return]
+
+
+        messages = "/api/messages/"
+        payload = {"receiver_id": registration.json()["id"], "load_id": outbound}
+        assert client.post(messages, headers=other_headers, json={**payload, "content": "   "}).status_code == 422
+        sent = client.post(messages, headers=other_headers, json={**payload, "content": "  Yük müsait mi?  "})
+        assert sent.status_code == 200, sent.text
+        message = sent.json()
+        assert message["content"] == "Yük müsait mi?"
+        assert message["sender_username"] == other_identity
+        assert message["receiver_username"] == identity
+        assert client.get("/api/messages/unread/count", headers=headers).json() == {"unread_count": 1}
+        assert client.get("/api/messages/unread/count", headers=other_headers).json() == {"unread_count": 0}
+        inbox = client.get(messages, headers=headers)
+        assert [item["id"] for item in inbox.json()] == [message["id"]]
+        read_path = f"/api/messages/{message['id']}/read"
+        assert client.put(read_path, headers=other_headers).status_code == 403
+        assert client.put(read_path, headers=headers).status_code == 200
+        assert client.get("/api/messages/unread/count", headers=headers).json() == {"unread_count": 0}
+        assert client.get("/api/notifications/unread/count", headers=headers).json() == {"unread_count": 1}
+        notices = client.get("/api/notifications/", headers=headers)
+        assert [notice["type"] for notice in notices.json()] == ["message"]
+        assert client.get("/api/notifications/", headers=other_headers).json() == []
+        assert client.put("/api/notifications/read-all", headers=headers).status_code == 200
+        assert client.get("/api/notifications/unread/count", headers=headers).json() == {"unread_count": 0}

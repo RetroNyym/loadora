@@ -56,6 +56,7 @@ const VIEW_NAMES = {
   sources: 'Veri Kaynakları',
   favorites: 'Favoriler',
   notifications: 'Bildirimler',
+  messages: 'Mesajlar',
   settings: 'Ayarlar'
 };
 
@@ -109,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateCounts();
   if (sharedWeb) {
     initVehicles();
+    initCommunication();
     initSharedWeb();
   }
 });
@@ -148,6 +150,7 @@ function switchView(view) {
   if (view === 'favorites') renderFavorites();
   if (view === 'loads') renderLoadsTable();
   if (view === 'vehicles') refreshVehicles();
+  if (sharedWeb && (view === 'messages' || view === 'notifications')) refreshCommunication(view);
 }
 
 /* ============================================
@@ -642,7 +645,20 @@ function openLoadModal(id) {
   `;
 
   document.getElementById('modalOverlay').classList.add('active');
-  if (sharedWeb) addLoadRecommendations(load.id);
+  if (sharedWeb) {
+    addLoadRecommendations(load.id);
+    if (load.ownerId && load.ownerId !== state.account?.id) {
+      const contact = document.createElement('button');
+      contact.type = 'button';
+      contact.className = 'btn btn-primary';
+      contact.textContent = 'İlan sahibine mesaj gönder';
+      contact.addEventListener('click', () => {
+        closeModal();
+        composeMessage(load.ownerId, load.id);
+      });
+      document.getElementById('modalBody').append(contact);
+    }
+  }
 }
 
 function closeModal() {
@@ -655,7 +671,7 @@ function closeModal() {
 function updateCounts() {
   document.getElementById('loadCount').textContent = state.loads.length;
   document.getElementById('favCount').textContent = state.favorites.size;
-  document.getElementById('notifCount').textContent = state.notifications.filter(n => n.unread).length;
+  if (!sharedWeb) document.getElementById('notifCount').textContent = state.notifications.filter(n => n.unread).length;
 }
 
 function formatDate(d) {
@@ -819,6 +835,7 @@ function clearWebSession() {
   state.account = null;
   updateAccountButton();
   refreshMyVehicles();
+  refreshCommunicationAccount();
 }
 
 async function restoreWebAccount() {
@@ -828,6 +845,7 @@ async function restoreWebAccount() {
     const account = await api.getMe();
     if (api.token === token) {
       state.account = account;
+      refreshCommunicationAccount();
       if (state.currentView === 'vehicles') refreshMyVehicles();
     }
   } catch (error) {

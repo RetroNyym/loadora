@@ -1,11 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from typing import Optional
 from app.database import get_db
-from app.models import Message
+from app.models import Load, Message, Notification, User
 from app.schemas.message import MessageCreate, MessageResponse
 from app.auth import get_current_user
-from app.models import User
 
 router = APIRouter(prefix="/api/messages", tags=["messages"])
 
@@ -18,11 +17,29 @@ def send_message(
     if message.receiver_id == current_user.id:
         raise HTTPException(status_code=400, detail="Kendinize mesaj gönderemezsiniz")
 
+    receiver = db.get(User, message.receiver_id)
+    if receiver is None or not receiver.is_active:
+        raise HTTPException(status_code=404, detail="Alıcı bulunamadı")
+    if message.load_id is not None:
+        listing = db.get(Load, message.load_id)
+        if listing is None:
+            raise HTTPException(status_code=404, detail="İlan bulunamadı")
+        if listing.user_id not in (current_user.id, receiver.id):
+            raise HTTPException(status_code=403, detail="İlan sahibi konuşmaya dahil olmalı")
+
     new_message = Message(
         **message.model_dump(),
         sender_id=current_user.id
     )
-    db.add(new_message)
+    db.add_all([
+        new_message,
+        Notification(
+            user_id=receiver.id,
+            type="message",
+            title="Yeni mesaj",
+            content=f"{current_user.username} size bir mesaj gönderdi.",
+        ),
+    ])
     db.commit()
     db.refresh(new_message)
     return new_message
@@ -35,7 +52,7 @@ def get_messages(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    query = db.query(Message).filter(
+    query = db.query(Message).options(joinedload(Message.sender), joinedload(Message.receiver)).filter(
         (Message.sender_id == current_user.id) | (Message.receiver_id == current_user.id)
     )
 
@@ -44,7 +61,7 @@ def get_messages(
             (Message.sender_id == with_user) | (Message.receiver_id == with_user)
         )
 
-    messages = query.order_by(Message.created_at.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    messages = query.order_by(Message.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
     return messages
 
 @router.put("/{message_id}/read")

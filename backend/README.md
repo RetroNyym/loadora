@@ -126,3 +126,16 @@ For API documentation, visit:
 ## License
 
 MIT
+
+## Approved partner feeds
+
+Start FastAPI once against the intended database to initialize the tables. Configure only feeds whose publisher authorizes redistribution and whose active LOADORA company account has agreed to own the imported listings.
+
+```bash
+export LOADORA_APPROVED_FEEDS='{"partner":{"url":"https://partner.example.org/loads.json","owner_id":42}}'
+python import_feeds.py
+# Or run as a supervised worker, polling every 15 minutes:
+python import_feeds.py --interval 900
+```
+
+Each feed is a JSON array of `LoadCreate` objects with a stable, unique `external_id` per listing and a positive `weight`. Feed identifiers and external IDs prevent repeat imports, including after an imported listing is removed. The worker imports new entries. An existing listing is managed through LOADORA after publication.

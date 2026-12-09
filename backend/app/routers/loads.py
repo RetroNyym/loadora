@@ -68,6 +68,12 @@ def search_loads(
     loads = query.offset((page - 1) * page_size).limit(page_size).all()
     return loads
 
+@router.get("/sources")
+def list_load_sources(db: Session = Depends(get_db)):
+    counts = db.query(Load.source, func.count(Load.id)).group_by(Load.source).order_by(Load.source).all()
+    return [{"source": source, "count": count} for source, count in counts]
+
+
 @router.post("/", response_model=LoadResponse)
 def create_load(
     load: LoadCreate,

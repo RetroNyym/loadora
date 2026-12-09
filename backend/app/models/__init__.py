@@ -8,3 +8,4 @@ from .notification import Notification
 from .route import Route
 
 __all__ = ['User', 'Company', 'Load', 'Vehicle', 'Bid', 'Message', 'Notification', 'Route']
+from .import_receipt import ImportReceipt

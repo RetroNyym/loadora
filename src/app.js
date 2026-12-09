@@ -32,13 +32,6 @@ const DEMO_LOADS = [
   { id: 24, from: 'Aydın', to: 'Ordu', type: 'Gıda', weight: 19, date: '2026-12-13', deliveryDate: '2026-12-16', vehicle: 'Tır', price: 33000, status: 'active', source: 'partner', description: 'Zeytinyağı, varilli.' }
 ];
 
-const DEMO_SOURCES = [
-  { id: 1, name: 'Manuel Ekleme', type: 'Kullanıcı', icon: 'fa-pen', color: 'blue', loads: 10, active: true, lastScan: '—' },
-  { id: 2, name: 'Kullanıcı İlanları', type: 'Topluluk', icon: 'fa-users', color: 'green', loads: 7, active: true, lastScan: '5 dk önce' },
-  { id: 3, name: 'İş Ortakları', type: 'B2B', icon: 'fa-handshake', color: 'purple', loads: 7, active: true, lastScan: '12 dk önce' },
-  { id: 4, name: 'Açık API', type: 'Entegrasyon', icon: 'fa-plug', color: 'orange', loads: 0, active: false, lastScan: 'Yapılandırılmadı' }
-];
-
 const DEMO_NOTIFICATIONS = [
   { id: 1, type: 'success', title: 'Yeni ilan eklendi', desc: 'İstanbul → Ankara, Tekstil — 18 ton', time: '2 dakika önce', unread: true },
   { id: 2, type: 'info', title: 'Güzergâh güncellemesi', desc: 'İzmir → Gaziantep güzergâhında 3 yeni ilan', time: '15 dakika önce', unread: true },
@@ -88,7 +81,8 @@ let state = {
   tableSearch: '',
   account: null,
   editingLoadId: null,
-  loadRevision: 0
+  loadRevision: 0,
+  sources: []
 };
 
 /* ============================================
@@ -114,6 +108,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initCommunication();
     initAdmin();
     initRouteAnalysis();
+    document.getElementById('refreshSources').addEventListener('click', refreshSources);
+    refreshSources();
     initSharedWeb();
   }
 });
@@ -152,6 +148,7 @@ function switchView(view) {
 
   if (view === 'favorites') renderFavorites();
   if (view === 'loads') renderLoadsTable();
+  if (view === 'sources') refreshSources();
   if (view === 'vehicles') refreshVehicles();
   if (sharedWeb && view === 'admin') refreshAdmin(true);
   if (sharedWeb && (view === 'messages' || view === 'notifications')) refreshCommunication(view);
@@ -188,7 +185,7 @@ function renderDashboard() {
   document.getElementById('statTotalLoads').textContent = state.loads.length;
   document.getElementById('statActiveRoutes').textContent = getRoutes().length;
   document.getElementById('statCities').textContent = cities.size;
-  document.getElementById('statSources').textContent = DEMO_SOURCES.filter(s => s.active).length;
+  document.getElementById('statSources').textContent = getSourceCounts().length;
 
   const recent = [...state.loads].sort((a, b) => b.id - a.id).slice(0, 8);
   const tbody = document.getElementById('dashRecentLoads');
@@ -223,20 +220,7 @@ function renderDashboard() {
     </div>
   `).join('');
 
-  document.getElementById('dashSourceStatus').innerHTML = DEMO_SOURCES.map(s => `
-    <div class="source-status-item">
-      <div class="source-status-info">
-        <div class="source-status-icon" style="background:var(--${s.color === 'blue' ? 'blue-bg' : s.color === 'green' ? 'green-bg' : s.color === 'purple' ? 'purple-bg' : 'orange-bg'});color:var(--${s.color === 'blue' ? 'blue' : s.color})">
-          <i class="fas ${s.icon}"></i>
-        </div>
-        <div>
-          <div class="source-status-name">${s.name}</div>
-          <div class="source-status-desc">${s.loads} ilan · ${s.lastScan}</div>
-        </div>
-      </div>
-      <span class="status-badge ${s.active ? 'active' : 'expired'}">${s.active ? 'Aktif' : 'Pasif'}</span>
-    </div>
-  `).join('');
+  renderSourceCounts(document.getElementById('dashSourceStatus'));
 }
 
 /* ============================================
@@ -442,6 +426,7 @@ function initForms() {
     }
     resetLoadForm();
     refreshLoadViews();
+    if (sharedWeb) refreshSources();
     showToast(editingId === null ? 'İlan başarıyla eklendi!' : 'İlan güncellendi.', 'success');
     switchView('loads');
   });
@@ -489,38 +474,43 @@ function renderRoutes() {
 /* ============================================
    SOURCES
    ============================================ */
+function getSourceCounts() {
+  if (sharedWeb) return state.sources;
+  const counts = new Map();
+  for (const load of state.loads) counts.set(load.source, (counts.get(load.source) || 0) + 1);
+  return [...counts].map(([source, count]) => ({ source, count }));
+}
+
+function renderSourceCounts(container) {
+  container.replaceChildren();
+  for (const { source, count } of getSourceCounts()) {
+    const card = document.createElement('div');
+    card.className = 'route-card';
+    const name = document.createElement('strong');
+    const labels = { manual: 'Manuel ekleme', user: 'Kullanıcı ilanları', partner: 'İş ortakları', api: 'API' };
+    name.textContent = source.startsWith('feed:') ? source.slice(5) : labels[source] || source;
+    const total = document.createElement('p');
+    total.textContent = `${count} ilan`;
+    card.append(name, total);
+    container.append(card);
+  }
+  if (!container.childElementCount) container.textContent = 'Henüz kayıtlı ilan kaynağı yok.';
+}
+
 function renderSources() {
-  document.getElementById('sourcesGrid').innerHTML = DEMO_SOURCES.map(s => `
-    <div class="source-card">
-      <div class="source-card-header">
-        <div class="source-card-icon" style="background:var(--${s.color === 'blue' ? 'blue-bg' : s.color === 'green' ? 'green-bg' : s.color === 'purple' ? 'purple-bg' : 'orange-bg'});color:var(--${s.color === 'blue' ? 'blue' : s.color})">
-          <i class="fas ${s.icon}"></i>
-        </div>
-        <div>
-          <div class="source-card-title">${s.name}</div>
-          <div class="source-card-type">${s.type}</div>
-        </div>
-      </div>
-      <div class="source-card-stats">
-        <div class="route-stat">
-          <span class="route-stat-value">${s.loads}</span>
-          <span class="route-stat-label">İlan</span>
-        </div>
-        <div class="route-stat">
-          <span class="route-stat-value" style="font-size:13px">${s.active ? 'Aktif' : 'Pasif'}</span>
-          <span class="route-stat-label">Durum</span>
-        </div>
-        <div class="route-stat">
-          <span class="route-stat-value" style="font-size:11px">${s.lastScan}</span>
-          <span class="route-stat-label">Son Tarama</span>
-        </div>
-      </div>
-      <div class="source-card-actions">
-        <button class="btn btn-sm btn-primary" onclick="showToast('${s.name} taranıyor...', 'info')"><i class="fas fa-sync"></i> Tara</button>
-        <button class="btn btn-sm btn-ghost" onclick="showToast('Kaynak ayarları', 'info')"><i class="fas fa-cog"></i> Ayarlar</button>
-      </div>
-    </div>
-  `).join('');
+  renderSourceCounts(document.getElementById('sourcesGrid'));
+}
+
+async function refreshSources() {
+  if (sharedWeb) {
+    try {
+      state.sources = await api.get('/loads/sources');
+    } catch (error) {
+      if (state.currentView === 'sources') showToast(error.message, 'error');
+    }
+  }
+  renderSources();
+  renderDashboard();
 }
 
 /* ============================================
@@ -957,6 +947,7 @@ async function removeLoad(id, button) {
     if (state.editingLoadId === id) resetLoadForm();
     closeModal();
     refreshLoadViews();
+    refreshSources();
     showToast('İlan silindi.', 'success');
   } catch (error) {
     if (error.status === 401) {

@@ -211,3 +211,25 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         assert client.get(
             "/api/routes/analysis", params={**params, "from_district": "Kadıköy"}
         ).status_code == 422
+
+
+        from import_feeds import FeedListing, import_listings
+
+        feed = FeedListing(
+            external_id=identity,
+            title=f"Dış kaynak {identity}",
+            from_city="Ankara",
+            from_district="Çankaya",
+            to_city="İstanbul",
+            to_district="Kadıköy",
+            loading_date="2099-01-15T00:00:00",
+            weight=4.5,
+        )
+        firm_owner = firm_response.json()["id"]
+        assert import_listings("partner-test", firm_owner, [feed]) == 1
+        assert import_listings("partner-test", firm_owner, [feed]) == 0
+        sourced = client.get("/api/loads/", params={"q": feed.title}).json()
+        assert len(sourced) == 1 and sourced[0]["from_district"] == "Çankaya"
+        assert {"source": "feed:partner-test", "count": 1} in client.get("/api/loads/sources").json()
+        assert client.delete(f"/api/admin/loads/{sourced[0]['id']}", headers=admin_headers).status_code == 200
+        assert import_listings("partner-test", firm_owner, [feed]) == 0

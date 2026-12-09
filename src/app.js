@@ -829,7 +829,9 @@ function canManageLoad(load) {
 
 function resetLoadForm() {
   state.editingLoadId = null;
-  document.getElementById('addLoadForm').reset();
+  const form = document.getElementById('addLoadForm');
+  form.querySelectorAll('[data-edit-option]').forEach(option => option.remove());
+  form.reset();
   document.getElementById('loadFormTitle').textContent = 'Yeni İlan Ekle';
   document.getElementById('resetForm').textContent = 'Temizle';
 }
@@ -859,7 +861,15 @@ function editLoad(id) {
     loadDescription: load.description
   };
   for (const [field, value] of Object.entries(values)) {
-    document.getElementById(field).value = value ?? '';
+    const input = document.getElementById(field);
+    const inputValue = value === '—' ? '' : String(value ?? '');
+    input.value = inputValue;
+    if (inputValue && input.tagName === 'SELECT' && input.value !== inputValue) {
+      const option = new Option(inputValue, inputValue);
+      option.dataset.editOption = '';
+      input.add(option);
+      input.value = inputValue;
+    }
   }
   document.getElementById('loadFormTitle').textContent = 'İlanı Düzenle';
   document.getElementById('resetForm').textContent = 'Düzenlemeyi İptal Et';

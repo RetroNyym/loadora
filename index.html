@@ -77,6 +77,7 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button type="button" class="btn btn-ghost" id="accountButton" hidden>Giriş yap</button>
           <div class="topbar-date">
             <i class="fas fa-calendar-alt"></i>
             <span id="topbarDate">8 Ara 2026</span>
@@ -261,6 +262,7 @@
             <div class="table-toolbar">
               <div class="table-toolbar-left">
                 <span id="loadTableCount">24 ilan gösteriliyor</span>
+            <button type="button" id="loadMoreButton" class="btn btn-ghost" hidden>Daha fazla ilan</button>
               </div>
               <div class="table-toolbar-right">
                 <div class="table-search">
@@ -566,6 +568,36 @@
   <!-- Toast -->
   <div class="toast-container" id="toastContainer"></div>
 
+  <dialog id="accountDialog" class="form-card" aria-labelledby="accountTitle">
+    <h2 id="accountTitle">Hesap</h2>
+    <form id="accountForm">
+      <div class="form-field">
+        <label for="accountEmail">E-posta</label>
+        <input id="accountEmail" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="form-field">
+        <label for="accountPassword">Şifre</label>
+        <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div id="registrationFields" hidden>
+        <div class="form-field">
+          <label for="accountUsername">Kullanıcı adı</label>
+          <input id="accountUsername" name="username" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9_.\-]+">
+        </div>
+        <div class="form-field">
+          <label for="accountRole">Hesap türü</label>
+          <select id="accountRole" name="role"><option value="user">Bireysel</option><option value="company">Firma</option></select>
+        </div>
+      </div>
+      <p id="accountFeedback" role="status"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="accountSubmit">Giriş yap</button>
+        <button type="button" class="btn btn-ghost" id="accountMode">Hesap oluştur</button>
+        <button type="button" class="btn btn-ghost" id="accountClose">Kapat</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="src/api.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

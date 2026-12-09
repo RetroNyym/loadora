@@ -2,21 +2,22 @@
    LOADORA — API Client v1.0
    ============================================ */
 
-const API_BASE = 'http://localhost:8000/api';
+const sharedWeb = location.protocol !== 'file:' && location.pathname === '/app/';
+const API_BASE = sharedWeb ? '/api' : 'http://localhost:8000/api';
 
 class LoadoraAPI {
   constructor() {
-    this.token = localStorage.getItem('loadora_token');
+    this.token = sessionStorage.getItem('loadora_token');
   }
 
   setToken(token) {
     this.token = token;
-    localStorage.setItem('loadora_token', token);
+    sessionStorage.setItem('loadora_token', token);
   }
 
   clearToken() {
     this.token = null;
-    localStorage.removeItem('loadora_token');
+    sessionStorage.removeItem('loadora_token');
   }
 
   async request(method, path, data = null) {
@@ -27,7 +28,7 @@ class LoadoraAPI {
       }
     };
 
-    if (this.token) {
+    if (this.token && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
       options.headers['Authorization'] = `Bearer ${this.token}`;
     }
 
@@ -39,7 +40,10 @@ class LoadoraAPI {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ detail: 'Sunucu hatası' }));
-      throw new Error(error.detail || 'İstek başarısız');
+      const message = Array.isArray(error.detail)
+        ? error.detail.map(issue => issue.msg).join(' · ')
+        : error.detail;
+      throw Object.assign(new Error(message || 'İstek başarısız'), { status: response.status });
     }
 
     return response.json();

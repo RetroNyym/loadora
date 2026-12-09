@@ -58,7 +58,7 @@ const VIEW_NAMES = {
   settings: 'Ayarlar'
 };
 
-const STORAGE_KEY = 'loadora.local.v1';
+const STORAGE_KEY = sharedWeb ? 'loadora.web.favorites.v1' : 'loadora.local.v1';
 function readLocalState() {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -69,7 +69,7 @@ function readLocalState() {
 const savedState = readLocalState();
 function persistLocalState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({loads: state.loads, favorites: [...state.favorites]}));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({loads: sharedWeb ? [] : state.loads, favorites: [...state.favorites]}));
     return true;
   } catch (error) {
     showToast('Yerel kayıt başarısız. Depolama alanını kontrol edin.', 'error');
@@ -77,7 +77,7 @@ function persistLocalState() {
   }
 }
 let state = {
-  loads: savedState.loads,
+  loads: sharedWeb ? [] : savedState.loads,
   favorites: new Set(savedState.favorites),
   notifications: [],
   currentView: 'dashboard',
@@ -103,6 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderSources();
   renderNotifications();
   updateCounts();
+  if (sharedWeb) initSharedWeb();
 });
 
 function setTopbarDate() {
@@ -181,15 +182,15 @@ function renderDashboard() {
       <td><span class="table-id">#L${String(load.id).padStart(4, '0')}</span></td>
       <td>
         <span class="table-route">
-          <span class="dot-from"></span>${load.from}
+          <span class="dot-from"></span>${escapeHtml(load.from)}
           <span class="arrow"><i class="fas fa-arrow-right"></i></span>
-          <span class="dot-to"></span>${load.to}
+          <span class="dot-to"></span>${escapeHtml(load.to)}
         </span>
       </td>
-      <td>${load.type}</td>
-      <td>${load.weight} ton</td>
+      <td>${escapeHtml(load.type)}</td>
+      <td>${escapeHtml(load.weight)} ton</td>
       <td>${formatDate(load.date)}</td>
-      <td><span class="status-badge ${load.status}">${statusLabel(load.status)}</span></td>
+      <td><span class="status-badge ${escapeHtml(load.status)}">${statusLabel(load.status)}</span></td>
       <td><span class="table-price">${load.price ? formatPrice(load.price) : '—'}</span></td>
       <td class="table-actions-cell">
         <button onclick="event.stopPropagation();toggleFavorite(${load.id})" title="Favori">
@@ -202,7 +203,7 @@ function renderDashboard() {
   const routes = getRoutes().sort((a, b) => b.count - a.count).slice(0, 5);
   document.getElementById('dashPopularRoutes').innerHTML = routes.map(r => `
     <div class="route-item">
-      <span class="route-name"><i class="fas fa-arrow-right"></i> ${r.from} → ${r.to}</span>
+      <span class="route-name"><i class="fas fa-arrow-right"></i> ${escapeHtml(r.from)} → ${escapeHtml(r.to)}</span>
       <span class="route-count">${r.count} ilan</span>
     </div>
   `).join('');
@@ -241,14 +242,14 @@ function renderLoadsTable() {
     return `
     <tr onclick="openLoadModal(${load.id})">
       <td><span class="table-id">#L${String(load.id).padStart(4, '0')}</span></td>
-      <td><span class="status-badge ${load.status}">${statusLabel(load.status)}</span></td>
-      <td><span class="table-route"><span class="dot-from"></span>${load.from}</span></td>
-      <td><span class="table-route"><span class="dot-to"></span>${load.to}</span></td>
+      <td><span class="status-badge ${escapeHtml(load.status)}">${statusLabel(load.status)}</span></td>
+      <td><span class="table-route"><span class="dot-from"></span>${escapeHtml(load.from)}</span></td>
+      <td><span class="table-route"><span class="dot-to"></span>${escapeHtml(load.to)}</span></td>
       <td>${formatDate(load.date)}</td>
       <td>${load.deliveryDate ? formatDate(load.deliveryDate) : '—'}</td>
-      <td>${load.type}</td>
-      <td>${load.weight} ton</td>
-      <td>${load.vehicle}</td>
+      <td>${escapeHtml(load.type)}</td>
+      <td>${escapeHtml(load.weight)} ton</td>
+      <td>${escapeHtml(load.vehicle)}</td>
       <td><span class="table-price">${load.price ? formatPrice(load.price) : '—'}</span></td>
       <td>${sourceLabel(load.source)}</td>
       <td class="table-actions-cell">
@@ -347,7 +348,7 @@ function initTableSearch() {
    ADD LOAD FORM
    ============================================ */
 function initForms() {
-  document.getElementById('addLoadForm').addEventListener('submit', (e) => {
+  document.getElementById('addLoadForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const newLoad = {
@@ -370,8 +371,42 @@ function initForms() {
       return;
     }
 
-    state.loads.unshift(newLoad);
-    if (!persistLocalState()) { state.loads.shift(); return; }
+    if (sharedWeb) {
+      if (!api.token) {
+        document.getElementById('accountDialog').showModal();
+        return;
+      }
+      const submit = e.submitter || e.target.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        const saved = await api.createLoad({
+          title: `${newLoad.from} – ${newLoad.to} · ${newLoad.type}`,
+          description: newLoad.description,
+          from_city: newLoad.from,
+          to_city: newLoad.to,
+          load_type: newLoad.type,
+          weight: newLoad.weight,
+          vehicle_type: newLoad.vehicle || null,
+          price: newLoad.price || null,
+          loading_date: `${newLoad.date}T00:00:00`,
+          delivery_date: newLoad.deliveryDate ? `${newLoad.deliveryDate}T00:00:00` : null
+        });
+        state.loads = [fromApiLoad(saved), ...state.loads.filter(load => load.id !== saved.id)];
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) {
+          api.clearToken();
+          updateAccountButton();
+          document.getElementById('accountDialog').showModal();
+        }
+        showToast(error.message, 'error');
+        return;
+      } finally {
+        submit.disabled = false;
+      }
+    } else {
+      state.loads.unshift(newLoad);
+      if (!persistLocalState()) { state.loads.shift(); return; }
+    }
     e.target.reset();
     renderDashboard();
     renderLoadsTable();
@@ -404,7 +439,7 @@ function renderRoutes() {
   document.getElementById('routesGrid').innerHTML = routes.map(r => `
     <div class="route-card">
       <div class="route-card-header">
-        <div class="route-card-cities">${r.from} <i class="fas fa-arrow-right"></i> ${r.to}</div>
+        <div class="route-card-cities">${escapeHtml(r.from)} <i class="fas fa-arrow-right"></i> ${escapeHtml(r.to)}</div>
         <span class="status-badge active">Aktif</span>
       </div>
       <div class="route-card-stats">
@@ -495,9 +530,9 @@ function renderLoadCard(load) {
     <div class="load-card" onclick="openLoadModal(${load.id})">
       <div class="load-card-header">
         <div class="load-card-route">
-          <div class="load-card-city"><span class="city-dot from"></span> ${load.from}</div>
+          <div class="load-card-city"><span class="city-dot from"></span> ${escapeHtml(load.from)}</div>
           <div class="load-card-arrow"><i class="fas fa-arrow-down"></i></div>
-          <div class="load-card-city"><span class="city-dot to"></span> ${load.to}</div>
+          <div class="load-card-city"><span class="city-dot to"></span> ${escapeHtml(load.to)}</div>
         </div>
         <div class="load-card-actions">
           <button class="load-card-btn ${isFav ? 'favorited' : ''}" onclick="event.stopPropagation();toggleFavorite(${load.id})" title="Favori">
@@ -506,14 +541,14 @@ function renderLoadCard(load) {
         </div>
       </div>
       <div class="load-card-meta">
-        <span class="meta-tag"><i class="fas fa-box"></i> ${load.type}</span>
-        <span class="meta-tag"><i class="fas fa-weight-hanging"></i> ${load.weight} ton</span>
-        <span class="meta-tag"><i class="fas fa-truck"></i> ${load.vehicle}</span>
+        <span class="meta-tag"><i class="fas fa-box"></i> ${escapeHtml(load.type)}</span>
+        <span class="meta-tag"><i class="fas fa-weight-hanging"></i> ${escapeHtml(load.weight)} ton</span>
+        <span class="meta-tag"><i class="fas fa-truck"></i> ${escapeHtml(load.vehicle)}</span>
         <span class="meta-tag"><i class="fas fa-calendar"></i> ${formatDate(load.date)}</span>
       </div>
       <div class="load-card-footer">
         <div class="load-card-source">
-          <span class="status-badge ${load.status}">${statusLabel(load.status)}</span>
+          <span class="status-badge ${escapeHtml(load.status)}">${statusLabel(load.status)}</span>
           <span style="margin-left:8px">${sourceLabel(load.source)}</span>
         </div>
         <div class="load-card-price">${load.price ? formatPrice(load.price) : '—'}</div>
@@ -563,20 +598,20 @@ function openLoadModal(id) {
     <div class="modal-route">
       <div class="modal-city">
         <div class="modal-city-label">Kalkış</div>
-        <div class="modal-city-name">${load.from}</div>
+        <div class="modal-city-name">${escapeHtml(load.from)}</div>
       </div>
       <div class="modal-route-arrow"><i class="fas fa-arrow-right"></i></div>
       <div class="modal-city">
         <div class="modal-city-label">Varış</div>
-        <div class="modal-city-name">${load.to}</div>
+        <div class="modal-city-name">${escapeHtml(load.to)}</div>
       </div>
     </div>
-    <div class="modal-detail-row"><span class="modal-detail-label">Yük Tipi</span><span class="modal-detail-value">${load.type}</span></div>
-    <div class="modal-detail-row"><span class="modal-detail-label">Ağırlık</span><span class="modal-detail-value">${load.weight} ton</span></div>
-    <div class="modal-detail-row"><span class="modal-detail-label">Araç Tipi</span><span class="modal-detail-value">${load.vehicle}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Yük Tipi</span><span class="modal-detail-value">${escapeHtml(load.type)}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Ağırlık</span><span class="modal-detail-value">${escapeHtml(load.weight)} ton</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Araç Tipi</span><span class="modal-detail-value">${escapeHtml(load.vehicle)}</span></div>
     <div class="modal-detail-row"><span class="modal-detail-label">Yükleme Tarihi</span><span class="modal-detail-value">${formatDate(load.date)}</span></div>
     <div class="modal-detail-row"><span class="modal-detail-label">Teslim Tarihi</span><span class="modal-detail-value">${load.deliveryDate ? formatDate(load.deliveryDate) : '—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-detail-label">Durum</span><span class="modal-detail-value"><span class="status-badge ${load.status}">${statusLabel(load.status)}</span></span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Durum</span><span class="modal-detail-value"><span class="status-badge ${escapeHtml(load.status)}">${statusLabel(load.status)}</span></span></div>
     <div class="modal-detail-row"><span class="modal-detail-label">Fiyat</span><span class="modal-detail-value" style="color:var(--green)">${load.price ? formatPrice(load.price) : 'Belirtilmemiş'}</span></div>
     <div class="modal-detail-row"><span class="modal-detail-label">Kaynak</span><span class="modal-detail-value">${sourceLabel(load.source)}</span></div>
     <div class="modal-detail-row"><span class="modal-detail-label">Açıklama</span><span class="modal-detail-value">${escapeHtml(load.description || '—')}</span></div>
@@ -642,4 +677,111 @@ function showToast(message, type = 'info') {
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+
+function fromApiLoad(load) {
+  return {
+    id: Number(load.id),
+    from: load.from_city,
+    to: load.to_city,
+    type: load.load_type || '—',
+    weight: load.weight ?? '—',
+    date: load.loading_date.slice(0, 10),
+    deliveryDate: load.delivery_date?.slice(0, 10),
+    vehicle: load.vehicle_type || '—',
+    price: load.price,
+    status: load.status,
+    source: load.source,
+    description: load.description || ''
+  };
+}
+
+function updateAccountButton() {
+  document.getElementById('accountButton').textContent = api.token ? 'Çıkış yap' : 'Giriş yap';
+}
+
+async function initSharedWeb() {
+  const dialog = document.getElementById('accountDialog');
+  const button = document.getElementById('accountButton');
+  const form = document.getElementById('accountForm');
+  const fields = document.getElementById('registrationFields');
+  const submit = document.getElementById('accountSubmit');
+  const mode = document.getElementById('accountMode');
+  const feedback = document.getElementById('accountFeedback');
+  const close = document.getElementById('accountClose');
+
+  button.hidden = false;
+  updateAccountButton();
+  button.addEventListener('click', () => {
+    if (api.token) {
+      api.clearToken();
+      updateAccountButton();
+    } else {
+      dialog.showModal();
+    }
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => {
+    if (submit.disabled) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => {
+    form.reset();
+    if (!fields.hidden) mode.click();
+    feedback.textContent = '';
+  });
+  mode.addEventListener('click', () => {
+    fields.hidden = !fields.hidden;
+    form.elements.username.required = !fields.hidden;
+    form.elements.password.autocomplete = fields.hidden ? 'current-password' : 'new-password';
+    submit.textContent = fields.hidden ? 'Giriş yap' : 'Hesap oluştur';
+    mode.textContent = fields.hidden ? 'Hesap oluştur' : 'Girişe dön';
+    feedback.textContent = '';
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const { email, password, username, role } = Object.fromEntries(new FormData(form));
+    submit.disabled = mode.disabled = close.disabled = true;
+    feedback.textContent = '';
+    try {
+      if (!fields.hidden) {
+        await api.register({ email, password, username, role });
+        mode.click();
+      }
+      await api.login(email, password);
+      updateAccountButton();
+      dialog.close();
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      submit.disabled = mode.disabled = close.disabled = false;
+    }
+  });
+
+  const loadMore = document.getElementById('loadMoreButton');
+  const pageSize = 100;
+  let nextPage = 1;
+  const fetchPage = async () => {
+    loadMore.disabled = true;
+    try {
+      const rows = await api.searchLoads({ page: nextPage, page_size: pageSize });
+      const loadsById = new Map(state.loads.map(load => [load.id, load]));
+      for (const row of rows) loadsById.set(row.id, fromApiLoad(row));
+      state.loads = [...loadsById.values()];
+      nextPage++;
+      loadMore.hidden = rows.length < pageSize;
+      renderDashboard();
+      renderLoadsTable();
+      renderRoutes();
+      renderFavorites();
+      updateCounts();
+    } catch (error) {
+      loadMore.hidden = false;
+      showToast(`İlanlar yüklenemedi. ${error.message}`, 'error');
+    } finally {
+      loadMore.disabled = false;
+    }
+  };
+  loadMore.addEventListener('click', fetchPage);
+  await fetchPage();
 }

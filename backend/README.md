@@ -53,7 +53,9 @@ uvicorn main:app --reload --port 8000
 
 ## API Documentation
 
-Once running, visit:
+Once running, open the shared web interface at http://localhost:8000/app/. It lists active loads and lets registered users publish loads to the configured database.
+
+For API documentation, visit:
 - Swagger UI: http://localhost:8000/docs
 - ReDoc: http://localhost:8000/redoc
 

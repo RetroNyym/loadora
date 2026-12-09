@@ -1,5 +1,8 @@
 import os
+from pathlib import Path
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 from app.routers import auth, loads, vehicles, users, routes, bids, messages, notifications, admin
@@ -38,3 +41,12 @@ app.include_router(admin.router)
 @app.get("/")
 def root():
     return {"message": "LOADORA Türkiye API v1.1", "status": "online"}
+
+
+web_root = Path(__file__).resolve().parent.parent
+app.mount("/app/src", StaticFiles(directory=web_root / "src"), name="web-assets")
+
+
+@app.get("/app/", include_in_schema=False)
+def web_app():
+    return FileResponse(web_root / "index.html")

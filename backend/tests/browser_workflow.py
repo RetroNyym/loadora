@@ -20,8 +20,8 @@ def open_workspace(page: Page, errors: list[str]) -> None:
     for asset in ("leaflet.js", "leaflet.css"):
         page.route(
             f"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/{asset}",
-            lambda route, asset=asset: route.fulfill(
-                path=LEAFLET / asset,
+            lambda route: route.fulfill(
+                path=LEAFLET / route.request.url.rsplit("/", 1)[-1],
                 headers={"Access-Control-Allow-Origin": "*"},
             ),
         )

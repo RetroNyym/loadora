@@ -22,10 +22,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run dist -- --x64 --publish never
-      - name: Verify desktop launch
+      - name: Install the built NSIS package
         shell: pwsh
         run: |
-          $app = Start-Process -FilePath .\dist\win-unpacked\LOADORA.exe -PassThru
+          $installDir = Join-Path $env:RUNNER_TEMP 'LOADORA-installed'
+          $setup = Get-ChildItem -LiteralPath dist -Filter '*Setup*.exe' -File | Select-Object -First 1
+          if (!$setup) { throw 'Windows setup executable is missing' }
+          $installer = Start-Process -FilePath $setup.FullName -ArgumentList '/S', "/D=$installDir" -WindowStyle Hidden -PassThru
+          if (!$installer.WaitForExit(120000)) { throw 'Windows setup did not complete' }
+          if ($installer.ExitCode -ne 0) { throw "Windows setup failed with code $($installer.ExitCode)" }
+          $installedApp = Join-Path $installDir 'LOADORA.exe'
+          if (!(Test-Path -LiteralPath $installedApp -PathType Leaf)) { throw 'Installed program was not found' }
+          "LOADORA_TEST_EXE=$installedApp" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Verify installed desktop launch
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath $env:LOADORA_TEST_EXE -PassThru
           try {
             for ($attempt = 0; $attempt -lt 30; $attempt++) {
               $app.Refresh()
@@ -64,7 +76,7 @@ jobs:
               }
             }
             $env:LOADORA_SERVER_URL = 'http://127.0.0.1:18181'
-            $app = Start-Process -FilePath .\dist\win-unpacked\LOADORA.exe -PassThru
+            $app = Start-Process -FilePath $env:LOADORA_TEST_EXE -PassThru
             for ($attempt = 0; $attempt -lt 30; $attempt++) {
               $app.Refresh()
               if ($app.HasExited) { throw "LOADORA exited with code $($app.ExitCode)" }

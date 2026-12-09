@@ -58,10 +58,28 @@ const VIEW_NAMES = {
   settings: 'Ayarlar'
 };
 
+const STORAGE_KEY = 'loadora.local.v1';
+function readLocalState() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (data && Array.isArray(data.loads) && Array.isArray(data.favorites)) return data;
+  } catch (error) { console.warn('LOADORA storage read failed', error); }
+  return { loads: [], favorites: [] };
+}
+const savedState = readLocalState();
+function persistLocalState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({loads: state.loads, favorites: [...state.favorites]}));
+    return true;
+  } catch (error) {
+    showToast('Yerel kayıt başarısız. Depolama alanını kontrol edin.', 'error');
+    return false;
+  }
+}
 let state = {
-  loads: [...DEMO_LOADS],
-  favorites: new Set(),
-  notifications: [...DEMO_NOTIFICATIONS],
+  loads: savedState.loads,
+  favorites: new Set(savedState.favorites),
+  notifications: [],
   currentView: 'dashboard',
   filters: { from: '', to: '', type: '', status: '' },
   tableSearch: ''
@@ -353,6 +371,7 @@ function initForms() {
     }
 
     state.loads.unshift(newLoad);
+    if (!persistLocalState()) { state.loads.shift(); return; }
     e.target.reset();
     renderDashboard();
     renderLoadsTable();
@@ -443,6 +462,7 @@ function renderSources() {
    FAVORITES
    ============================================ */
 function toggleFavorite(id) {
+  const previous = new Set(state.favorites);
   if (state.favorites.has(id)) {
     state.favorites.delete(id);
     showToast('Favorilerden kaldırıldı', 'info');
@@ -450,6 +470,7 @@ function toggleFavorite(id) {
     state.favorites.add(id);
     showToast('Favorilere eklendi', 'success');
   }
+  if (!persistLocalState()) { state.favorites = previous; return; }
   updateCounts();
   renderDashboard();
   renderLoadsTable();

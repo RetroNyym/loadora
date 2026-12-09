@@ -42,3 +42,24 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         search = client.get("/api/loads/", params={"q": identity})
         assert search.status_code == 200, search.text
         assert [load["id"] for load in search.json()] == [listing.json()["id"]]
+
+
+        load_id = listing.json()["id"]
+        other_identity = f"web-{uuid4().hex}"
+        other = {"email": f"{other_identity}@example.org", "password": credentials["password"]}
+        assert client.post(
+            "/api/auth/register", json={**other, "username": other_identity}
+        ).status_code == 201
+        other_login = client.post("/api/auth/login", json=other)
+        assert other_login.status_code == 200, other_login.text
+        other_headers = {"Authorization": f"Bearer {other_login.json()['access_token']}"}
+        endpoint = f"/api/loads/{load_id}"
+
+        assert client.put(endpoint, headers=other_headers, json={"weight": 1}).status_code == 403
+        assert client.delete(endpoint, headers=other_headers).status_code == 403
+        edited = client.put(endpoint, headers=headers, json={"weight": 3.5, "price": 1200.50})
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["weight"] == 3.5
+        assert client.get(endpoint).json()["price"] == 1200.50
+        assert client.delete(endpoint, headers=headers).status_code == 200
+        assert client.get(endpoint).status_code == 404

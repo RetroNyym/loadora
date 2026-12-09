@@ -82,7 +82,10 @@ let state = {
   notifications: [],
   currentView: 'dashboard',
   filters: { from: '', to: '', type: '', status: '' },
-  tableSearch: ''
+  tableSearch: '',
+  account: null,
+  editingLoadId: null,
+  loadRevision: 0
 };
 
 /* ============================================
@@ -351,6 +354,7 @@ function initForms() {
   document.getElementById('addLoadForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 
+    const editingId = state.editingLoadId;
     const newLoad = {
       id: Math.max(0, ...state.loads.map(l => l.id)) + 1,
       from: document.getElementById('loadFrom').value,
@@ -360,13 +364,13 @@ function initForms() {
       date: document.getElementById('loadDate').value,
       deliveryDate: document.getElementById('loadDeliveryDate').value || null,
       vehicle: document.getElementById('loadVehicle').value,
-      price: parseInt(document.getElementById('loadPrice').value) || 0,
+      price: Number(document.getElementById('loadPrice').value || 0),
       status: 'active',
       source: document.getElementById('loadSource').value,
       description: document.getElementById('loadDescription').value
     };
 
-    if (!newLoad.from || !newLoad.to || !newLoad.type || !Number.isFinite(newLoad.weight) || newLoad.weight <= 0 || !newLoad.date || newLoad.price < 0 || (newLoad.deliveryDate && newLoad.deliveryDate < newLoad.date)) {
+    if (!newLoad.from || !newLoad.to || !newLoad.type || !Number.isFinite(newLoad.weight) || newLoad.weight <= 0 || !newLoad.date || (!Number.isFinite(newLoad.price) || newLoad.price < 0) || (newLoad.deliveryDate && newLoad.deliveryDate < newLoad.date)) {
       showToast('Lütfen zorunlu alanları doldurun', 'error');
       return;
     }
@@ -379,7 +383,7 @@ function initForms() {
       const submit = e.submitter || e.target.querySelector('[type="submit"]');
       submit.disabled = true;
       try {
-        const saved = await api.createLoad({
+        const payload = {
           title: `${newLoad.from} – ${newLoad.to} · ${newLoad.type}`,
           description: newLoad.description,
           from_city: newLoad.from,
@@ -390,12 +394,19 @@ function initForms() {
           price: newLoad.price || null,
           loading_date: `${newLoad.date}T00:00:00`,
           delivery_date: newLoad.deliveryDate ? `${newLoad.deliveryDate}T00:00:00` : null
-        });
-        state.loads = [fromApiLoad(saved), ...state.loads.filter(load => load.id !== saved.id)];
+        };
+        if (editingId !== null) delete payload.title;
+        const saved = editingId === null
+          ? await api.createLoad(payload)
+          : await api.updateLoad(editingId, payload);
+        const updated = fromApiLoad(saved);
+        state.loadRevision++;
+        state.loads = editingId === null
+          ? [updated, ...state.loads.filter(load => load.id !== updated.id)]
+          : state.loads.map(load => load.id === updated.id ? updated : load);
       } catch (error) {
-        if (error.status === 401 || error.status === 403) {
-          api.clearToken();
-          updateAccountButton();
+        if (error.status === 401) {
+          clearWebSession();
           document.getElementById('accountDialog').showModal();
         }
         showToast(error.message, 'error');
@@ -407,17 +418,13 @@ function initForms() {
       state.loads.unshift(newLoad);
       if (!persistLocalState()) { state.loads.shift(); return; }
     }
-    e.target.reset();
-    renderDashboard();
-    renderLoadsTable();
-    updateCounts();
-    showToast('İlan başarıyla eklendi!', 'success');
+    resetLoadForm();
+    refreshLoadViews();
+    showToast(editingId === null ? 'İlan başarıyla eklendi!' : 'İlan güncellendi.', 'success');
     switchView('loads');
   });
 
-  document.getElementById('resetForm').addEventListener('click', () => {
-    document.getElementById('addLoadForm').reset();
-  });
+  document.getElementById('resetForm').addEventListener('click', resetLoadForm);
 }
 
 /* ============================================
@@ -619,6 +626,10 @@ function openLoadModal(id) {
       <button class="btn ${isFav ? 'btn-danger' : 'btn-primary'}" onclick="toggleFavorite(${load.id});openLoadModal(${load.id})">
         <i class="fas fa-star"></i> ${isFav ? 'Favoriden Kaldır' : 'Favorilere Ekle'}
       </button>
+      ${canManageLoad(load) ? `
+        <button class="btn btn-ghost" onclick="editLoad(${load.id})">Düzenle</button>
+        <button class="btn btn-danger" onclick="removeLoad(${load.id}, this)">Sil</button>
+      ` : ''}
       <button class="btn btn-ghost" onclick="closeModal()"><i class="fas fa-times"></i> Kapat</button>
     </div>
   `;
@@ -683,6 +694,7 @@ function escapeHtml(value) {
 function fromApiLoad(load) {
   return {
     id: Number(load.id),
+    ownerId: Number(load.user_id),
     from: load.from_city,
     to: load.to_city,
     type: load.load_type || '—',
@@ -715,8 +727,8 @@ async function initSharedWeb() {
   updateAccountButton();
   button.addEventListener('click', () => {
     if (api.token) {
-      api.clearToken();
-      updateAccountButton();
+      clearWebSession();
+      if (state.editingLoadId !== null) resetLoadForm();
     } else {
       dialog.showModal();
     }
@@ -749,7 +761,8 @@ async function initSharedWeb() {
         mode.click();
       }
       await api.login(email, password);
-      updateAccountButton();
+      await restoreWebAccount();
+      if (!state.account) throw new Error('Oturum doğrulanamadı.');
       dialog.close();
     } catch (error) {
       feedback.textContent = error.message;
@@ -763,8 +776,13 @@ async function initSharedWeb() {
   let nextPage = 1;
   const fetchPage = async () => {
     loadMore.disabled = true;
+    const revision = state.loadRevision;
     try {
       const rows = await api.searchLoads({ page: nextPage, page_size: pageSize });
+      if (revision !== state.loadRevision) {
+        loadMore.hidden = false;
+        return;
+      }
       const loadsById = new Map(state.loads.map(load => [load.id, load]));
       for (const row of rows) loadsById.set(row.id, fromApiLoad(row));
       state.loads = [...loadsById.values()];
@@ -783,5 +801,94 @@ async function initSharedWeb() {
     }
   };
   loadMore.addEventListener('click', fetchPage);
-  await fetchPage();
+  await Promise.all([fetchPage(), restoreWebAccount()]);
+}
+
+
+function clearWebSession() {
+  api.clearToken();
+  state.account = null;
+  updateAccountButton();
+}
+
+async function restoreWebAccount() {
+  const token = api.token;
+  if (!token) return;
+  try {
+    const account = await api.getMe();
+    if (api.token === token) state.account = account;
+  } catch (error) {
+    if (api.token === token && (error.status === 401 || error.status === 403)) clearWebSession();
+  }
+}
+
+function canManageLoad(load) {
+  return Boolean(sharedWeb && load && state.account &&
+    (load.ownerId === state.account.id || state.account.role === 'admin'));
+}
+
+function resetLoadForm() {
+  state.editingLoadId = null;
+  document.getElementById('addLoadForm').reset();
+  document.getElementById('loadFormTitle').textContent = 'Yeni İlan Ekle';
+  document.getElementById('resetForm').textContent = 'Temizle';
+}
+
+function refreshLoadViews() {
+  renderDashboard();
+  renderLoadsTable();
+  renderRoutes();
+  renderFavorites();
+  updateCounts();
+}
+
+function editLoad(id) {
+  const load = state.loads.find(item => item.id === id);
+  if (!canManageLoad(load)) return;
+  resetLoadForm();
+  state.editingLoadId = id;
+  const values = {
+    loadFrom: load.from,
+    loadTo: load.to,
+    loadType: load.type,
+    loadWeight: load.weight,
+    loadDate: load.date,
+    loadDeliveryDate: load.deliveryDate,
+    loadVehicle: load.vehicle,
+    loadPrice: load.price,
+    loadDescription: load.description
+  };
+  for (const [field, value] of Object.entries(values)) {
+    document.getElementById(field).value = value ?? '';
+  }
+  document.getElementById('loadFormTitle').textContent = 'İlanı Düzenle';
+  document.getElementById('resetForm').textContent = 'Düzenlemeyi İptal Et';
+  closeModal();
+  switchView('addload');
+}
+
+async function removeLoad(id, button) {
+  const load = state.loads.find(item => item.id === id);
+  if (!canManageLoad(load) || !window.confirm('Bu ilan silinsin mi?')) return;
+  button.disabled = true;
+  try {
+    await api.deleteLoad(id);
+    state.loadRevision++;
+    state.loads = state.loads.filter(item => item.id !== id);
+    state.favorites.delete(id);
+    persistLocalState();
+    if (state.editingLoadId === id) resetLoadForm();
+    closeModal();
+    refreshLoadViews();
+    showToast('İlan silindi.', 'success');
+  } catch (error) {
+    if (error.status === 401) {
+      clearWebSession();
+      closeModal();
+      document.getElementById('accountDialog').showModal();
+    }
+    showToast(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
 }

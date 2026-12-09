@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import or_, and_
 from typing import Optional
 from datetime import datetime
@@ -122,7 +123,14 @@ def delete_load(
         raise HTTPException(status_code=403, detail="Bu ilanı silme yetkiniz yok")
 
     db.delete(load)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="İlişkili teklif veya mesaj bulunan ilan silinemez",
+        ) from error
     return {"message": "İlan silindi"}
 
 @router.post("/{load_id}/favorite")

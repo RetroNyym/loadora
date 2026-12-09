@@ -1,0 +1,42 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models import User
+from app.schemas.auth import LoginRequest, RegisterRequest, Token, UserResponse
+from app.auth import verify_password, get_password_hash, create_access_token, get_current_user
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+@router.post("/register", response_model=UserResponse)
+def register(request: RegisterRequest, db: Session = Depends(get_db)):
+    existing = db.query(User).filter((User.email == request.email) | (User.username == request.username)).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email veya kullanıcı adı zaten kullanılıyor")
+
+    user = User(
+        email=request.email,
+        username=request.username,
+        hashed_password=get_password_hash(request.password),
+        full_name=request.full_name,
+        phone=request.phone,
+        role=request.role
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+@router.post("/login", response_model=Token)
+def login(request: LoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == request.email).first()
+    if not user or not verify_password(request.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Geçersiz email veya şifre")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Hesap devre dışı")
+
+    token = create_access_token(data={"sub": user.id})
+    return {"access_token": token, "token_type": "bearer"}
+
+@router.get("/me", response_model=UserResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    return current_user

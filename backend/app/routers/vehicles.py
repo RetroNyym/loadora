@@ -1,0 +1,99 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from typing import Optional
+from app.database import get_db
+from app.models import Vehicle
+from app.models.vehicle import VehicleStatus
+from app.schemas.vehicle import VehicleCreate, VehicleUpdate, VehicleResponse
+from app.auth import get_current_user
+from app.models import User
+
+router = APIRouter(prefix="/api/vehicles", tags=["vehicles"])
+
+@router.get("/", response_model=list[VehicleResponse])
+def search_vehicles(
+    vehicle_type: Optional[str] = None,
+    current_city: Optional[str] = None,
+    min_capacity: Optional[float] = None,
+    has_refrigeration: Optional[bool] = None,
+    has_adr: Optional[bool] = None,
+    is_available: Optional[bool] = True,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    query = db.query(Vehicle)
+
+    if vehicle_type:
+        query = query.filter(Vehicle.vehicle_type == vehicle_type)
+    if current_city:
+        query = query.filter(Vehicle.current_city.ilike(f"%{current_city}%"))
+    if min_capacity is not None:
+        query = query.filter(Vehicle.capacity_ton >= min_capacity)
+    if has_refrigeration is not None:
+        query = query.filter(Vehicle.has_refrigeration == has_refrigeration)
+    if has_adr is not None:
+        query = query.filter(Vehicle.has_adr == has_adr)
+    if is_available:
+        query = query.filter(Vehicle.status == VehicleStatus.available)
+
+    vehicles = query.offset((page - 1) * page_size).limit(page_size).all()
+    return vehicles
+
+@router.post("/", response_model=VehicleResponse)
+def create_vehicle(
+    vehicle: VehicleCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    new_vehicle = Vehicle(
+        **vehicle.model_dump(),
+        user_id=current_user.id,
+        status=VehicleStatus.available
+    )
+    db.add(new_vehicle)
+    db.commit()
+    db.refresh(new_vehicle)
+    return new_vehicle
+
+@router.get("/{vehicle_id}", response_model=VehicleResponse)
+def get_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
+    vehicle = db.query(Vehicle).filter(Vehicle.id == vehicle_id).first()
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Araç bulunamadı")
+    return vehicle
+
+@router.put("/{vehicle_id}", response_model=VehicleResponse)
+def update_vehicle(
+    vehicle_id: int,
+    vehicle_update: VehicleUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    vehicle = db.query(Vehicle).filter(Vehicle.id == vehicle_id).first()
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Araç bulunamadı")
+    if vehicle.user_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Bu aracı düzenleme yetkiniz yok")
+
+    for key, value in vehicle_update.model_dump(exclude_unset=True).items():
+        setattr(vehicle, key, value)
+    db.commit()
+    db.refresh(vehicle)
+    return vehicle
+
+@router.delete("/{vehicle_id}")
+def delete_vehicle(
+    vehicle_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    vehicle = db.query(Vehicle).filter(Vehicle.id == vehicle_id).first()
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Araç bulunamadı")
+    if vehicle.user_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Bu aracı silme yetkiniz yok")
+
+    db.delete(vehicle)
+    db.commit()
+    return {"message": "Araç silindi"}

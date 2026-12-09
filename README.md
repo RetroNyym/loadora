@@ -1,33 +1,126 @@
 # LOADORA — Global Freight Network
 
-Premium dark dashboard for freight/logistics load management.
+Premium dark dashboard for freight/logistics load management. Full-stack platform with Python FastAPI backend and Electron desktop app.
 
 ## Features
 
-- Dashboard with stats, recent loads, popular routes, source status
-- Load center with full data table, filters, and search
-- Add new load form with route, cargo, and vehicle details
-- Route analytics with auto-generated route cards
-- Data source management (Manual, User, Partner, API)
-- Favorites system
-- Notifications panel
-- Settings (language, region, theme, scan interval)
+### P0 — Core System
+- **Persistent Database**: PostgreSQL with SQLAlchemy ORM
+- **User Authentication**: JWT-based auth with role-based access (user, company, admin)
+- **Company Accounts**: Firm management with verification and trust scores
+- **Load Management**: Full CRUD with advanced search and filtering
+- **API Security**: Bearer token authentication, CORS, input validation
+
+### P1 — Logistics Features
+- **Vehicle Listings**: Vehicle management with availability tracking
+- **Load/Vehicle Matching**: Bidding system with acceptance/rejection
+- **Return Loads**: Special flag for return cargo optimization
+- **Route Management**: Route creation and optimization
+- **Real-time Notifications**: System and user notifications
+- **Messaging**: Direct messaging between users
+- **Smart Features**: Trust scores, route optimization, sponsored listings
+
+### Platform Features
+- **Admin Panel**: Full platform control with stats and moderation
+- **Sponsored Companies**: Advertising and sponsorship system
+- **Trust Score System**: User and company reputation tracking
+- **Advanced Filtering**: Multi-criteria search for loads and vehicles
 
 ## Tech Stack
 
+### Backend
+- Python 3.11+
+- FastAPI 0.104
+- SQLAlchemy 2.0
+- PostgreSQL
+- JWT Authentication
+- Pydantic validation
+
+### Frontend
 - Electron 28 (Windows desktop)
 - HTML / CSS / JavaScript (vanilla)
 - Inter font, Font Awesome icons
 - Dark theme with amber accent
 
-## Run
+## Project Structure
 
+```
+loadora/
+├── backend/              # Python FastAPI backend
+│   ├── app/
+│   │   ├── models/      # SQLAlchemy models
+│   │   ├── schemas/     # Pydantic schemas
+│   │   ├── routers/     # API endpoints
+│   │   ├── auth.py      # Authentication
+│   │   └── database.py  # Database config
+│   ├── main.py          # FastAPI app
+│   ├── seed.py          # Demo data seeder
+│   └── requirements.txt
+├── src/                 # Frontend source
+│   ├── api.js           # API client
+│   ├── app.js           # Application logic
+│   └── styles.css       # Styles
+├── index.html           # Main HTML
+├── main.js              # Electron main
+├── preload.js           # Electron preload
+└── package.json         # Node dependencies
+```
+
+## Setup
+
+### Backend
+
+1. Install PostgreSQL and create database:
+```bash
+createdb loadora
+```
+
+2. Install Python dependencies:
+```bash
+cd backend
+pip install -r requirements.txt
+```
+
+3. Configure environment:
+```bash
+cp .env.example .env
+# Edit .env with your database credentials
+```
+
+4. Initialize database with demo data:
+```bash
+python seed.py
+```
+
+5. Run backend server:
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+API documentation: http://localhost:8000/docs
+
+### Frontend
+
+1. Install Node dependencies:
 ```bash
 npm install
+```
+
+2. Run Electron app:
+```bash
 npm start
 ```
 
-Or open `index.html` directly in a browser.
+Or open `index.html` directly in a browser (demo mode without backend).
+
+## Default Accounts
+
+- **Admin**: admin@loadora.com / admin123
+- **Demo User**: demo@loadora.com / demo123
+
+## API Endpoints
+
+See [backend/README.md](backend/README.md) for full API documentation.
 
 ## Build EXE
 

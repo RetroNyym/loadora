@@ -1,5 +1,8 @@
 import os
 import sys
+
+if os.getenv('LOADORA_ALLOW_DEMO_SEED') != 'YES_I_UNDERSTAND':
+    raise SystemExit('Demo seed kapalı. Sadece yerel testte LOADORA_ALLOW_DEMO_SEED=YES_I_UNDERSTAND ayarlayın.')
 from datetime import datetime, timedelta
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -10,6 +13,9 @@ from app.models.vehicle import VehicleStatus
 from app.auth import get_password_hash
 
 Base.metadata.create_all(bind=engine)
+if not all(len(os.getenv(key, "")) >= 12 for key in ("LOADORA_DEMO_ADMIN_PASSWORD", "LOADORA_DEMO_USER_PASSWORD")):
+    raise SystemExit("Demo şifreleri ortam değişkenlerinden (en az 12 karakter) verilmelidir.")
+
 db = SessionLocal()
 
 try:
@@ -18,7 +24,7 @@ try:
         admin = User(
             email="admin@loadora.com",
             username="admin",
-            hashed_password=get_password_hash("admin123"),
+            hashed_password=get_password_hash(os.environ["LOADORA_DEMO_ADMIN_PASSWORD"]),
             full_name="LOADORA Admin",
             role="admin",
             is_active=True,
@@ -28,7 +34,7 @@ try:
         db.add(admin)
         db.commit()
         db.refresh(admin)
-        print("✓ Admin kullanıcı oluşturuldu (admin@loadora.com / admin123)")
+        print("✓ Demo yönetici hesabı oluşturuldu")
 
     company = db.query(Company).filter(Company.name == "LOADORA Lojistik").first()
     if not company:
@@ -52,7 +58,7 @@ try:
         demo_user = User(
             email="demo@loadora.com",
             username="demo",
-            hashed_password=get_password_hash("demo123"),
+            hashed_password=get_password_hash(os.environ["LOADORA_DEMO_USER_PASSWORD"]),
             full_name="Demo Kullanıcı",
             phone="+90 555 123 4567",
             role="user",
@@ -64,7 +70,7 @@ try:
         db.add(demo_user)
         db.commit()
         db.refresh(demo_user)
-        print("✓ Demo kullanıcı oluşturuldu (demo@loadora.com / demo123)")
+        print("✓ Demo kullanıcı hesabı oluşturuldu")
 
     if db.query(Load).count() == 0:
         loads_data = [

@@ -111,7 +111,16 @@ npm install
 npm start
 ```
 
-Or open `index.html` directly in a browser (demo mode without backend).
+For the shared browser workspace, open http://127.0.0.1:8000/app/ while FastAPI is running.
+
+The Windows app tries the same local server at startup and opens the local workspace if it is unavailable. The **LOADORA** menu lets you reconnect or switch workspaces. To connect to a deployed server, launch the installed app with the `LOADORA_SERVER_URL` environment variable set to the server's HTTPS origin. For example, in PowerShell:
+
+```powershell
+$env:LOADORA_SERVER_URL = 'https://loadora.example.com'
+& 'C:\Path\To\LOADORA.exe'
+```
+
+Local listings stay in the local workspace. Listings published in the shared workspace use the configured server's PostgreSQL database.
 
 ## Default Accounts
 

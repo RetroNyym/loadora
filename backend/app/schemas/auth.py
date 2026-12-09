@@ -13,6 +13,7 @@ class RegisterRequest(BaseModel):
     full_name: Optional[str] = Field(default=None, max_length=100)
     phone: Optional[str] = Field(default=None, max_length=20)
     role: Literal["user", "company"] = "user"
+    company_name: Optional[str] = Field(default=None, max_length=200)
 
 class Token(BaseModel):
     access_token: str
@@ -25,6 +26,7 @@ class UserResponse(BaseModel):
     full_name: Optional[str] = None
     phone: Optional[str] = None
     role: str
+    company_id: Optional[int] = None
     is_active: bool
     is_verified: bool
     trust_score: float

@@ -57,6 +57,7 @@ const VIEW_NAMES = {
   favorites: 'Favoriler',
   notifications: 'Bildirimler',
   messages: 'Mesajlar',
+  admin: 'Yönetim Paneli',
   settings: 'Ayarlar'
 };
 
@@ -111,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (sharedWeb) {
     initVehicles();
     initCommunication();
+    initAdmin();
     initSharedWeb();
   }
 });
@@ -150,6 +152,7 @@ function switchView(view) {
   if (view === 'favorites') renderFavorites();
   if (view === 'loads') renderLoadsTable();
   if (view === 'vehicles') refreshVehicles();
+  if (sharedWeb && view === 'admin') refreshAdmin(true);
   if (sharedWeb && (view === 'messages' || view === 'notifications')) refreshCommunication(view);
 }
 
@@ -747,6 +750,15 @@ async function initSharedWeb() {
   const mode = document.getElementById('accountMode');
   const feedback = document.getElementById('accountFeedback');
   const close = document.getElementById('accountClose');
+  const companyField = document.getElementById('companyRegistrationName');
+  const syncCompanyField = () => {
+    const company = !fields.hidden && form.elements.role.value === 'company';
+    companyField.style.display = company ? '' : 'none';
+    form.elements.company_name.required = company;
+    form.elements.company_name.disabled = !company;
+  };
+  form.elements.role.addEventListener('change', syncCompanyField);
+  syncCompanyField();
 
   button.hidden = false;
   updateAccountButton();
@@ -770,6 +782,7 @@ async function initSharedWeb() {
   mode.addEventListener('click', () => {
     fields.hidden = !fields.hidden;
     form.elements.username.required = !fields.hidden;
+    syncCompanyField();
     form.elements.password.autocomplete = fields.hidden ? 'current-password' : 'new-password';
     submit.textContent = fields.hidden ? 'Giriş yap' : 'Hesap oluştur';
     mode.textContent = fields.hidden ? 'Hesap oluştur' : 'Girişe dön';
@@ -777,12 +790,12 @@ async function initSharedWeb() {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const { email, password, username, role } = Object.fromEntries(new FormData(form));
+    const { email, password, username, role, company_name } = Object.fromEntries(new FormData(form));
     submit.disabled = mode.disabled = close.disabled = true;
     feedback.textContent = '';
     try {
       if (!fields.hidden) {
-        await api.register({ email, password, username, role });
+        await api.register({ email, password, username, role, company_name });
         mode.click();
       }
       await api.login(email, password);
@@ -836,6 +849,7 @@ function clearWebSession() {
   updateAccountButton();
   refreshMyVehicles();
   refreshCommunicationAccount();
+  refreshAdminAccess();
 }
 
 async function restoreWebAccount() {
@@ -846,6 +860,7 @@ async function restoreWebAccount() {
     if (api.token === token) {
       state.account = account;
       refreshCommunicationAccount();
+      refreshAdminAccess();
       if (state.currentView === 'vehicles') refreshMyVehicles();
     }
   } catch (error) {

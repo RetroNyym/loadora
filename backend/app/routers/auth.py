@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from app.database import get_db
-from app.models import User
+from app.models import Company, User
 from app.schemas.auth import LoginRequest, RegisterRequest, Token, UserResponse
 from app.auth import verify_password, get_password_hash, create_access_token, get_current_user
 
@@ -23,8 +24,14 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
         phone=request.phone,
         role=request.role
     )
+    if request.role == "company":
+        user.company = Company(name=(request.company_name or "").strip() or request.username)
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Hesap oluşturulamadı") from error
     db.refresh(user)
     return user
 

@@ -17,7 +17,7 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         page = client.get("/app/")
         assert page.status_code == 200
         assert page.headers["content-type"].startswith("text/html")
-        for asset in ("styles.css", "api.js", "app.js", "vehicles.js", "communication.js"):
+        for asset in ("styles.css", "api.js", "app.js", "vehicles.js", "communication.js", "admin.js"):
             assert f"src/{asset}" in page.text
             assert client.get(f"/app/src/{asset}").status_code == 200
 
@@ -159,3 +159,38 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         assert client.get("/api/notifications/", headers=other_headers).json() == []
         assert client.put("/api/notifications/read-all", headers=headers).status_code == 200
         assert client.get("/api/notifications/unread/count", headers=headers).json() == {"unread_count": 0}
+
+
+        from app.database import SessionLocal
+        from app.models import User
+
+        assert client.get("/api/admin/stats", headers=headers).status_code == 403
+        firm = f"firm-{uuid4().hex}"
+        firm_response = client.post(
+            "/api/auth/register",
+            json={
+                "email": f"{firm}@example.org", "username": firm,
+                "password": credentials["password"], "role": "company",
+                "company_name": "Deneme Nakliyat",
+            },
+        )
+        assert firm_response.status_code == 201, firm_response.text
+        company_id = firm_response.json()["company_id"]
+        assert company_id is not None
+        admin_id = client.get("/api/auth/me", headers=other_headers).json()["id"]
+        with SessionLocal.begin() as db:
+            db.get(User, admin_id).role = "admin"
+
+        admin_headers = other_headers
+        assert client.get("/api/admin/stats", headers=admin_headers).status_code == 200
+        assert client.put(f"/api/admin/users/{admin_id}/toggle-active", headers=admin_headers).status_code == 403
+        users = client.get("/api/admin/users", headers=admin_headers).json()
+        assert all("hashed_password" not in user for user in users)
+        verification = f"/api/admin/companies/{company_id}/verification"
+        assert client.put(verification, headers=headers, json={"verified": True}).status_code == 403
+        verified = client.put(verification, headers=admin_headers, json={"verified": True})
+        assert verified.status_code == 200, verified.text
+        assert verified.json()["name"] == "Deneme Nakliyat"
+        assert verified.json()["is_verified"] is True
+        assert client.delete(f"/api/admin/loads/{outbound}", headers=admin_headers).status_code == 409
+        assert client.delete(f"/api/admin/loads/{matching_return}", headers=admin_headers).status_code == 200

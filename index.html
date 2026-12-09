@@ -57,6 +57,9 @@
         </div>
 
         <div class="nav-section">
+          <button class="nav-item" id="adminNav" data-view="admin" title="Yönetim Paneli" aria-label="Yönetim Paneli" style="display:none">
+            <i class="fas fa-user-shield"></i>
+          </button>
           <button class="nav-item" data-view="settings" title="Ayarlar">
             <i class="fas fa-cog"></i>
           </button>
@@ -510,6 +513,23 @@
         </section>
 
         <!-- SETTINGS VIEW -->
+        <section class="view" id="view-admin">
+          <div class="view-header"><h1>Yönetim Paneli</h1></div>
+          <div class="form-card">
+            <dl id="adminStats" class="form-row"></dl>
+            <div class="form-field">
+              <label for="adminSection">Yönetilecek kayıtlar</label>
+              <select id="adminSection"><option value="users">Kullanıcılar</option><option value="loads">Yük ilanları</option><option value="companies">Firmalar</option></select>
+            </div>
+            <p id="adminFeedback" role="status"></p>
+            <div class="notif-list" id="adminRecords"></div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="adminPrevious" disabled>Önceki sayfa</button>
+              <button type="button" class="btn btn-ghost" id="adminNext" disabled>Sonraki sayfa</button>
+            </div>
+          </div>
+        </section>
+
         <section class="view" id="view-settings">
           <div class="view-header">
             <div>
@@ -650,6 +670,10 @@
           <label for="accountRole">Hesap türü</label>
           <select id="accountRole" name="role"><option value="user">Bireysel</option><option value="company">Firma</option></select>
         </div>
+        <div class="form-field" id="companyRegistrationName" style="display:none">
+          <label for="accountCompanyName">Firma adı</label>
+          <input id="accountCompanyName" name="company_name" autocomplete="organization" maxlength="200">
+        </div>
       </div>
       <p id="accountFeedback" role="status"></p>
       <div class="form-actions">
@@ -677,5 +701,6 @@
   <script src="src/app.js"></script>
   <script src="src/vehicles.js"></script>
   <script src="src/communication.js"></script>
+  <script src="src/admin.js"></script>
 </body>
 </html>

@@ -208,6 +208,10 @@ class LoadoraAPI {
     return await this.get(`/admin/companies?${query}`);
   }
 
+  async setCompanyVerification(id, verified) {
+    return this.put(`/admin/companies/${id}/verification`, { verified });
+  }
+
   async toggleCompanySponsor(companyId) {
     return await this.put(`/admin/companies/${companyId}/sponsor`);
   }

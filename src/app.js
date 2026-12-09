@@ -652,12 +652,12 @@ function formatPrice(p) {
 
 function statusLabel(s) {
   const map = { active: 'Aktif', pending: 'Beklemede', completed: 'Tamamlandı', expired: 'Süresi Dolmuş' };
-  return map[s] || s;
+  return Object.hasOwn(map, s) ? map[s] : escapeHtml(s);
 }
 
 function sourceLabel(s) {
   const map = { manual: 'Manuel', user: 'Kullanıcı', partner: 'İş Ortağı', api: 'API' };
-  return map[s] || s;
+  return Object.hasOwn(map, s) ? map[s] : escapeHtml(s);
 }
 
 function showToast(message, type = 'info') {
@@ -665,7 +665,7 @@ function showToast(message, type = 'info') {
   const iconMap = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  toast.innerHTML = `<i class="fas ${iconMap[type]}"></i><span class="toast-message">${message}</span>`;
+  toast.innerHTML = `<i class="fas ${iconMap[type]}"></i><span class="toast-message">${escapeHtml(message)}</span>`;
   container.appendChild(toast);
   setTimeout(() => {
     toast.style.opacity = '0';

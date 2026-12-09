@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
@@ -6,17 +7,22 @@ from app.routers import auth, loads, vehicles, users, routes, bids, messages, no
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="LOADORA API",
-    description="Global Freight Network - Load Management Platform",
-    version="1.0.0"
+    title="LOADORA Türkiye API",
+    description="Türkiye lojistik ve yük yönetimi platformu",
+    version="1.1.0"
 )
 
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(auth.router)
@@ -31,4 +37,4 @@ app.include_router(admin.router)
 
 @app.get("/")
 def root():
-    return {"message": "LOADORA API v1.0", "status": "online"}
+    return {"message": "LOADORA Türkiye API v1.1", "status": "online"}

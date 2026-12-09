@@ -6,7 +6,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
+from app.auth import signing_key
 from app.routers import auth, loads, vehicles, users, routes, bids, messages, notifications, admin
+
+signing_key()
 
 with engine.begin() as connection:
     connection.execute(text("SELECT pg_advisory_xact_lock(759835101)"))
@@ -33,6 +36,19 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.url.path.startswith("/api/") and (
+        request.headers.get("Authorization") or request.url.path.startswith("/api/auth/")
+    ):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 app.include_router(auth.router)
 app.include_router(loads.router)

@@ -15,14 +15,17 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer()
 
-def _secret_key():
+def signing_key():
     key = os.getenv("SECRET_KEY", "")
-    if len(key) < 32 or key == "loadora-secret-key-change-in-production-2024":
+    if len(key) < 32 or key in {
+        "loadora-secret-key-change-in-production-2024",
+        "REPLACE_WITH_A_RANDOM_SECRET_AT_LEAST_32_CHARACTERS",
+    }:
         raise RuntimeError("SECRET_KEY en az 32 karakterden oluşan rastgele bir değer olmalı")
     return key
 
 def verify_password(plain_password, hashed_password):
-    return pwd_context.verify(plain_password, hashed_password)
+    return len(plain_password.encode('utf-8')) <= 72 and pwd_context.verify(plain_password, hashed_password)
 
 def get_password_hash(password):
     return pwd_context.hash(password)
@@ -32,14 +35,14 @@ def create_access_token(data: dict, expires_delta: timedelta = None):
     to_encode["sub"] = str(to_encode["sub"])
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, _secret_key(), algorithm=ALGORITHM)
+    return jwt.encode(to_encode, signing_key(), algorithm=ALGORITHM)
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: Session = Depends(get_db)
 ) -> User:
     try:
-        payload = jwt.decode(credentials.credentials, _secret_key(), algorithms=[ALGORITHM])
+        payload = jwt.decode(credentials.credentials, signing_key(), algorithms=[ALGORITHM])
         user_id = int(payload["sub"])
         if user_id <= 0:
             raise ValueError("invalid sub")

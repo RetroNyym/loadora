@@ -4,7 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from app.database import get_db
-from app.models import User, Load, Vehicle, Company, Bid
+from app.models import User, Load, Vehicle, Company, Bid, AdminAudit
+from app.security import record_admin_action
 from app.auth import get_current_admin
 from app.schemas.load import LoadResponse
 from app.models.load import LoadStatus
@@ -76,6 +77,7 @@ def toggle_user_active(
         raise HTTPException(status_code=403, detail="Yönetici hesabı buradan devre dışı bırakılamaz")
 
     user.is_active = not user.is_active
+    record_admin_action(db, current_admin.id, 'user-activation', user.id)
     db.commit()
     return {"message": f"Kullanıcı {'aktifleştirildi' if user.is_active else 'devre dışı bırakıldı'}"}
 
@@ -105,6 +107,7 @@ def admin_delete_load(
         raise HTTPException(status_code=404, detail="İlan bulunamadı")
 
     db.delete(load)
+    record_admin_action(db, current_admin.id, 'load-deletion', load.id)
     try:
         db.commit()
     except IntegrityError as error:
@@ -133,6 +136,7 @@ def toggle_sponsor(
         raise HTTPException(status_code=404, detail="Firma bulunamadı")
 
     company.is_sponsored = not company.is_sponsored
+    record_admin_action(db, current_admin.id, 'company-sponsorship', company.id)
     db.commit()
     return {"message": f"Firma {'sponsorlu' if company.is_sponsored else 'standart'} olarak işaretlendi"}
 
@@ -152,5 +156,21 @@ def set_company_verification(
     if company is None:
         raise HTTPException(status_code=404, detail="Firma bulunamadı")
     company.is_verified = decision.verified
+    record_admin_action(db, current_admin.id, 'company-verification', company.id)
     db.commit()
     return company
+
+
+@router.get("/audit")
+def list_admin_audit(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(AdminAudit).order_by(AdminAudit.id.desc()).offset((page - 1) * page_size).limit(page_size)
+    return [
+        {"id": row.id, "actor_id": row.actor_id, "action": row.action,
+         "target_id": row.target_id, "occurred_at": row.occurred_at}
+        for row in rows
+    ]

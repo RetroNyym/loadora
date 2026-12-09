@@ -1,15 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app.models import Company, User
+from app.security import limit_auth_attempts
 from app.schemas.auth import LoginRequest, RegisterRequest, Token, UserResponse
 from app.auth import verify_password, get_password_hash, create_access_token, get_current_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/register", response_model=UserResponse, status_code=201)
-def register(request: RegisterRequest, db: Session = Depends(get_db)):
+def register(request: RegisterRequest, http_request: Request, db: Session = Depends(get_db)):
+    limit_auth_attempts(http_request, "register", 10)
+    if len(request.password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="Şifre en fazla 72 UTF-8 baytı içerebilir")
     if request.role not in ("user", "company"):
         raise HTTPException(status_code=422, detail="Geçersiz hesap türü")
     existing = db.query(User).filter((User.email == request.email) | (User.username == request.username)).first()
@@ -36,7 +40,8 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
     return user
 
 @router.post("/login", response_model=Token)
-def login(request: LoginRequest, db: Session = Depends(get_db)):
+def login(request: LoginRequest, http_request: Request, db: Session = Depends(get_db)):
+    limit_auth_attempts(http_request, "login", 20)
     user = db.query(User).filter(User.email == request.email).first()
     if not user or not verify_password(request.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Geçersiz email veya şifre")

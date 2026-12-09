@@ -233,3 +233,21 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         assert {"source": "feed:partner-test", "count": 1} in client.get("/api/loads/sources").json()
         assert client.delete(f"/api/admin/loads/{sourced[0]['id']}", headers=admin_headers).status_code == 200
         assert import_listings("partner-test", firm_owner, [feed]) == 0
+
+
+        audits = client.get("/api/admin/audit", headers=admin_headers)
+        assert audits.status_code == 200
+        assert any(row["action"] == "company-verification" and row["target_id"] == company_id
+                   for row in audits.json())
+        assert client.get("/api/admin/audit", headers=headers).status_code == 403
+        assert login.headers["cache-control"] == "no-store"
+
+        from fastapi import HTTPException, Request
+        from app.security import limit_auth_attempts
+
+        request = Request({"type": "http", "client": ("192.0.2.15", 1234), "headers": []})
+        scope = f"test-{uuid4().hex[:8]}"
+        limit_auth_attempts(request, scope, 1)
+        with pytest.raises(HTTPException) as limited:
+            limit_auth_attempts(request, scope, 1)
+        assert limited.value.status_code == 429

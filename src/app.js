@@ -51,6 +51,7 @@ const VIEW_NAMES = {
   dashboard: 'Genel Bakış',
   loads: 'Yük Merkezi',
   routes: 'Güzergâhlar',
+  vehicles: 'Boş Araçlar',
   addload: 'İlan Ekle',
   sources: 'Veri Kaynakları',
   favorites: 'Favoriler',
@@ -106,7 +107,10 @@ document.addEventListener('DOMContentLoaded', () => {
   renderSources();
   renderNotifications();
   updateCounts();
-  if (sharedWeb) initSharedWeb();
+  if (sharedWeb) {
+    initVehicles();
+    initSharedWeb();
+  }
 });
 
 function setTopbarDate() {
@@ -143,6 +147,7 @@ function switchView(view) {
 
   if (view === 'favorites') renderFavorites();
   if (view === 'loads') renderLoadsTable();
+  if (view === 'vehicles') refreshVehicles();
 }
 
 /* ============================================
@@ -809,6 +814,7 @@ function clearWebSession() {
   api.clearToken();
   state.account = null;
   updateAccountButton();
+  refreshMyVehicles();
 }
 
 async function restoreWebAccount() {
@@ -816,7 +822,10 @@ async function restoreWebAccount() {
   if (!token) return;
   try {
     const account = await api.getMe();
-    if (api.token === token) state.account = account;
+    if (api.token === token) {
+      state.account = account;
+      if (state.currentView === 'vehicles') refreshMyVehicles();
+    }
   } catch (error) {
     if (api.token === token && (error.status === 401 || error.status === 403)) clearWebSession();
   }

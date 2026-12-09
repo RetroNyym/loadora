@@ -27,6 +27,9 @@
             <i class="fas fa-truck-loading"></i>
             <span class="nav-badge" id="loadCount">24</span>
           </button>
+          <button class="nav-item" id="vehiclesNav" data-view="vehicles" title="Boş Araçlar" aria-label="Boş Araçlar" hidden>
+            <i class="fas fa-truck"></i>
+          </button>
           <button class="nav-item" data-view="routes" title="Güzergâhlar">
             <i class="fas fa-route"></i>
           </button>
@@ -395,6 +398,50 @@
         </section>
 
         <!-- ROUTES VIEW -->
+        <section class="view" id="view-vehicles">
+          <div class="view-header">
+            <h1>Boş Araçlar</h1>
+          </div>
+          <div class="form-card">
+            <form id="vehicleSearch" class="form-row">
+              <div class="form-field">
+                <label for="vehicleFilterCity">Bulunduğu il</label>
+                <select id="vehicleFilterCity" name="current_city"><option value="">Tüm iller</option></select>
+              </div>
+              <div class="form-field">
+                <label for="vehicleFilterCapacity">En az kapasite (ton)</label>
+                <input id="vehicleFilterCapacity" name="min_capacity" type="number" min="0" step="any">
+              </div>
+              <button type="submit" class="btn btn-primary">Ara</button>
+            </form>
+            <p id="vehicleFeedback" role="status"></p>
+            <div class="loads-grid" id="vehicleResults"></div>
+            <button type="button" class="btn btn-ghost" id="vehicleMore" hidden>Daha fazla araç</button>
+          </div>
+          <div class="form-card">
+            <h2>Araç yayınla</h2>
+            <form id="vehicleForm">
+              <div class="form-row">
+                <div class="form-field"><label for="vehiclePlate">Plaka</label><input id="vehiclePlate" name="plate" maxlength="20" required></div>
+                <div class="form-field"><label for="vehicleType">Araç tipi</label><select id="vehicleType" name="vehicle_type" required></select></div>
+                <div class="form-field"><label for="vehicleCity">Bulunduğu il</label><select id="vehicleCity" name="current_city" required><option value="">İl seçin</option></select></div>
+                <div class="form-field"><label for="vehicleCapacity">Kapasite (ton)</label><input id="vehicleCapacity" name="capacity_ton" type="number" min="0.01" step="any" required></div>
+              </div>
+              <div class="form-row">
+                <label><input name="is_available_for_return" type="checkbox" checked> Dönüş yüküne uygun</label>
+                <label><input name="has_refrigeration" type="checkbox"> Soğutmalı</label>
+                <label><input name="has_adr" type="checkbox"> ADR belgeli</label>
+              </div>
+              <div class="form-actions"><button type="submit" class="btn btn-primary">Aracı yayınla</button></div>
+            </form>
+          </div>
+          <div class="form-card" id="myVehicles" hidden>
+            <h2>Araçlarım</h2>
+            <div class="loads-grid" id="myVehicleResults"></div>
+            <button type="button" class="btn btn-ghost" id="myVehicleMore" hidden>Daha fazla araç</button>
+          </div>
+        </section>
+
         <section class="view" id="view-routes">
           <div class="view-header">
             <div>
@@ -599,5 +646,6 @@
   </dialog>
   <script src="src/api.js"></script>
   <script src="src/app.js"></script>
+  <script src="src/vehicles.js"></script>
 </body>
 </html>

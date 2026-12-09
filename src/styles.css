@@ -1477,3 +1477,9 @@ body {
   .form-row { grid-template-columns: 1fr; }
   .loads-grid { grid-template-columns: 1fr; }
 }
+
+
+#vehiclesNav[hidden],
+#view-vehicles [hidden] {
+  display: none;
+}

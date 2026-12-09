@@ -4,13 +4,13 @@ from typing import Optional
 from app.database import get_db
 from app.models import Vehicle
 from app.models.vehicle import VehicleStatus
-from app.schemas.vehicle import VehicleCreate, VehicleUpdate, VehicleResponse
+from app.schemas.vehicle import PublicVehicleResponse, VehicleCreate, VehicleUpdate, VehicleResponse
 from app.auth import get_current_user
 from app.models import User
 
 router = APIRouter(prefix="/api/vehicles", tags=["vehicles"])
 
-@router.get("/", response_model=list[VehicleResponse])
+@router.get("/", response_model=list[PublicVehicleResponse])
 def search_vehicles(
     vehicle_type: Optional[str] = None,
     current_city: Optional[str] = None,
@@ -37,7 +37,7 @@ def search_vehicles(
     if is_available:
         query = query.filter(Vehicle.status == VehicleStatus.available)
 
-    vehicles = query.offset((page - 1) * page_size).limit(page_size).all()
+    vehicles = query.order_by(Vehicle.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
     return vehicles
 
 @router.post("/", response_model=VehicleResponse)
@@ -56,7 +56,24 @@ def create_vehicle(
     db.refresh(new_vehicle)
     return new_vehicle
 
-@router.get("/{vehicle_id}", response_model=VehicleResponse)
+@router.get("/mine", response_model=list[VehicleResponse])
+def list_my_vehicles(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return (
+        db.query(Vehicle)
+        .filter(Vehicle.user_id == current_user.id)
+        .order_by(Vehicle.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+
+@router.get("/{vehicle_id}", response_model=PublicVehicleResponse)
 def get_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
     vehicle = db.query(Vehicle).filter(Vehicle.id == vehicle_id).first()
     if not vehicle:

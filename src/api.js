@@ -105,6 +105,14 @@ class LoadoraAPI {
     return await this.post('/vehicles/', data);
   }
 
+  async getMyVehicles(params = {}) {
+    return this.get(`/vehicles/mine?${new URLSearchParams(params)}`);
+  }
+
+  async updateVehicle(id, data) {
+    return this.put(`/vehicles/${id}`, data);
+  }
+
   // Bids
   async createBid(data) {
     return await this.post('/bids/', data);

@@ -113,6 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initVehicles();
     initCommunication();
     initAdmin();
+    initRouteAnalysis();
     initSharedWeb();
   }
 });
@@ -449,7 +450,8 @@ function getRoutes() {
     const key = `${l.from}|${l.to}`;
     if (!map[key]) map[key] = { from: l.from, to: l.to, count: 0, totalWeight: 0 };
     map[key].count++;
-    map[key].totalWeight += l.weight;
+    const weight = Number(l.weight);
+    if (Number.isFinite(weight)) map[key].totalWeight += weight;
   });
   return Object.values(map);
 }
@@ -468,7 +470,7 @@ function renderRoutes() {
           <span class="route-stat-label">İlan Sayısı</span>
         </div>
         <div class="route-stat">
-          <span class="route-stat-value">${r.totalWeight}t</span>
+          <span class="route-stat-value">${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(r.totalWeight)} t</span>
           <span class="route-stat-label">Toplam Ağırlık</span>
         </div>
       </div>

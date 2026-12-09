@@ -176,8 +176,12 @@ class LoadoraAPI {
     return await this.get(`/routes/?${query}`);
   }
 
+  async analyzeRoute(params) {
+    return this.get(`/routes/analysis?${new URLSearchParams(params)}`);
+  }
+
   async optimizeRoute(data) {
-    return await this.post('/routes/optimize', data);
+    return this.post(`/routes/optimize?${new URLSearchParams(data)}`);
   }
 
   // Admin

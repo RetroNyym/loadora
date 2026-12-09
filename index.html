@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LOADORA — Global Freight Network</title>
   <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 </head>
@@ -457,6 +458,19 @@
               <p>Popüler güzergâhları görüntüleyin ve analiz edin.</p>
             </div>
           </div>
+          <div class="form-card" id="routeAnalysis" style="display:none">
+            <form id="routeAnalysisForm">
+              <div class="form-row">
+                <div class="form-field"><label for="routeFromCity">Kalkış ili</label><select id="routeFromCity" name="from_city" required><option value="">İl seçin</option></select></div>
+                <div class="form-field"><label for="routeFromDistrict">Kalkış ilçesi</label><select id="routeFromDistrict" name="from_district"><option value="">İl merkezi</option></select></div>
+                <div class="form-field"><label for="routeToCity">Varış ili</label><select id="routeToCity" name="to_city" required><option value="">İl seçin</option></select></div>
+                <div class="form-field"><label for="routeToDistrict">Varış ilçesi</label><select id="routeToDistrict" name="to_district"><option value="">İl merkezi</option></select></div>
+              </div>
+              <div class="form-actions"><button type="submit" class="btn btn-primary" disabled>Güzergâhı incele</button></div>
+            </form>
+            <p id="routeAnalysisFeedback" role="status"></p>
+            <div id="routeMap" aria-label="Güzergâh haritası" style="height:360px;display:none"></div>
+          </div>
           <div class="routes-grid" id="routesGrid"></div>
         </section>
 
@@ -702,5 +716,6 @@
   <script src="src/vehicles.js"></script>
   <script src="src/communication.js"></script>
   <script src="src/admin.js"></script>
+  <script src="src/route-analysis.js"></script>
 </body>
 </html>

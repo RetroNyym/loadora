@@ -17,7 +17,7 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         page = client.get("/app/")
         assert page.status_code == 200
         assert page.headers["content-type"].startswith("text/html")
-        for asset in ("styles.css", "api.js", "app.js", "vehicles.js", "communication.js", "admin.js"):
+        for asset in ("styles.css", "api.js", "app.js", "vehicles.js", "communication.js", "admin.js", "route-analysis.js"):
             assert f"src/{asset}" in page.text
             assert client.get(f"/app/src/{asset}").status_code == 200
 
@@ -194,3 +194,20 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
         assert verified.json()["is_verified"] is True
         assert client.delete(f"/api/admin/loads/{outbound}", headers=admin_headers).status_code == 409
         assert client.delete(f"/api/admin/loads/{matching_return}", headers=admin_headers).status_code == 200
+
+
+        geography = client.get("/app/src/turkiye-geography.json").json()
+        assert len(geography) == 81
+        assert sum(len(province["districts"]) for province in geography.values()) == 973
+        params = {
+            "from_city": "Ankara", "from_district": "Çankaya",
+            "to_city": "İstanbul", "to_district": "Kadıköy",
+        }
+        analysis = client.get("/api/routes/analysis", params=params)
+        assert analysis.status_code == 200, analysis.text
+        assert analysis.json()["from"] == geography["Ankara"]["districts"]["Çankaya"]
+        assert analysis.json()["to"] == geography["İstanbul"]["districts"]["Kadıköy"]
+        assert 300 < analysis.json()["straight_line_km"] < 450
+        assert client.get(
+            "/api/routes/analysis", params={**params, "from_district": "Kadıköy"}
+        ).status_code == 422

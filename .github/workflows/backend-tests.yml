@@ -58,7 +58,10 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/ > /dev/null
-          python tests/browser_workflow.py
+          if ! python tests/browser_workflow.py; then
+            tail -n 80 browser-server.log
+            exit 1
+          fi
       - name: Upload browser test failure evidence
         if: failure()
         uses: actions/upload-artifact@v4

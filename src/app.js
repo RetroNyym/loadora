@@ -778,18 +778,18 @@ async function initSharedWeb() {
   });
   dialog.addEventListener('close', () => {
     form.reset();
-    if (!fields.hidden) mode.click();
-    feedback.textContent = '';
+    setRegistrationMode(false);
   });
-  mode.addEventListener('click', () => {
-    fields.hidden = !fields.hidden;
+  function setRegistrationMode(registering) {
+    fields.hidden = !registering;
     form.elements.username.required = !fields.hidden;
     syncCompanyField();
     form.elements.password.autocomplete = fields.hidden ? 'current-password' : 'new-password';
     submit.textContent = fields.hidden ? 'Giriş yap' : 'Hesap oluştur';
     mode.textContent = fields.hidden ? 'Hesap oluştur' : 'Girişe dön';
     feedback.textContent = '';
-  });
+  }
+  mode.addEventListener('click', () => setRegistrationMode(fields.hidden));
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const { email, password, username, role, company_name } = Object.fromEntries(new FormData(form));
@@ -798,11 +798,15 @@ async function initSharedWeb() {
     try {
       if (!fields.hidden) {
         await api.register({ email, password, username, role, company_name });
-        mode.click();
+        setRegistrationMode(false);
       }
       await api.login(email, password);
       await restoreWebAccount();
-      if (!state.account) throw new Error('Oturum doğrulanamadı.');
+      if (!state.account) {
+        clearWebSession();
+        throw new Error('Oturum doğrulanamadı.');
+      }
+      updateAccountButton();
       dialog.close();
     } catch (error) {
       feedback.textContent = error.message;

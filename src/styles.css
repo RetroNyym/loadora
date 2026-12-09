@@ -1483,3 +1483,45 @@ body {
 #view-vehicles [hidden] {
   display: none;
 }
+
+
+:root { color-scheme: dark; }
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-base: #edf1f6;
+  --bg-surface: #fff;
+  --bg-elevated: #e9eff7;
+  --bg-card: #fff;
+  --bg-card-hover: #f5f7fb;
+  --bg-input: #f3f6fa;
+  --bg-sidebar: #f9fbfe;
+  --border: #c4cfde;
+  --border-subtle: #d4deea;
+  --border-light: #afbed2;
+  --text-primary: #132139;
+  --text-secondary: #354c65;
+  --text-muted: #52677f;
+  --accent: #a44c00;
+  --accent-hover: #884000;
+  --green: #007257;
+  --red: #a51c29;
+  --shadow: 0 4px 18px rgba(36, 57, 87, 0.09);
+}
+
+#mobileMenu { display: none; }
+#view-vehicles .form-card + .form-card { margin-top: 1rem; }
+#routeMap { isolation: isolate; margin-top: 1rem; border-radius: var(--radius); }
+
+@media (max-width: 768px) {
+  #mobileMenu { display: inline-flex; }
+  .topbar { padding-inline: 10px; }
+  .topbar-date, .topbar .search-box { display: none; }
+  .form-grid, .settings-grid, .routes-grid { grid-template-columns: minmax(0, 1fr); }
+  .notif-item { flex-wrap: wrap; }
+  dialog.form-card { max-width: calc(100vw - 24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .modal, .modal-overlay, .toast { transition: none; animation: none; }
+}

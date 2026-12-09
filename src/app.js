@@ -5,41 +5,6 @@
 
 const TURKISH_CITIES = ["Adana","Adıyaman","Afyonkarahisar","Ağrı","Aksaray","Amasya","Ankara","Antalya","Ardahan","Artvin","Aydın","Balıkesir","Bartın","Batman","Bayburt","Bilecik","Bingöl","Bitlis","Bolu","Burdur","Bursa","Çanakkale","Çankırı","Çorum","Denizli","Diyarbakır","Düzce","Edirne","Elazığ","Erzincan","Erzurum","Eskişehir","Gaziantep","Giresun","Gümüşhane","Hakkâri","Hatay","Iğdır","Isparta","İstanbul","İzmir","Kahramanmaraş","Karabük","Karaman","Kars","Kastamonu","Kayseri","Kırıkkale","Kırklareli","Kırşehir","Kilis","Kocaeli","Konya","Kütahya","Malatya","Manisa","Mardin","Mersin","Muğla","Muş","Nevşehir","Niğde","Ordu","Osmaniye","Rize","Sakarya","Samsun","Siirt","Sinop","Sivas","Şanlıurfa","Şırnak","Tekirdağ","Tokat","Trabzon","Tunceli","Uşak","Van","Yalova","Yozgat","Zonguldak"].sort((a,b) => a.localeCompare(b, 'tr'));
 
-const DEMO_LOADS = [
-  { id: 1, from: 'İstanbul', to: 'Ankara', type: 'Tekstil', weight: 18, date: '2026-12-10', deliveryDate: '2026-12-12', vehicle: 'Tır', price: 22000, status: 'active', source: 'manual', description: 'Parça tekstil yükü, ambalajlı.' },
-  { id: 2, from: 'İzmir', to: 'Gaziantep', type: 'Gıda', weight: 22, date: '2026-12-09', deliveryDate: '2026-12-11', vehicle: 'Frigorifik', price: 35000, status: 'active', source: 'user', description: 'Soğuk zincir gıda, -18 derece.' },
-  { id: 3, from: 'Bursa', to: 'Antalya', type: 'Mobilya', weight: 12, date: '2026-12-11', deliveryDate: '2026-12-14', vehicle: 'Tır', price: 18000, status: 'active', source: 'manual', description: 'Ev mobilyası, dikkatli taşıma.' },
-  { id: 4, from: 'Konya', to: 'İstanbul', type: 'Gıda', weight: 25, date: '2026-12-08', deliveryDate: '2026-12-10', vehicle: 'Tır', price: 28000, status: 'active', source: 'partner', description: 'Un ve tahıl yükü.' },
-  { id: 5, from: 'Ankara', to: 'İzmir', type: 'İnşaat', weight: 30, date: '2026-12-12', deliveryDate: '2026-12-15', vehicle: 'Lowbed', price: 42000, status: 'pending', source: 'manual', description: 'Demir çelik malzeme.' },
-  { id: 6, from: 'Adana', to: 'Trabzon', type: 'Genel Kargo', weight: 15, date: '2026-12-13', deliveryDate: '2026-12-16', vehicle: 'Kamyon', price: 32000, status: 'active', source: 'user', description: 'Karışık genel kargo.' },
-  { id: 7, from: 'Mersin', to: 'Konya', type: 'Kimyasal', weight: 20, date: '2026-12-09', deliveryDate: '2026-12-11', vehicle: 'Tanker', price: 26000, status: 'active', source: 'partner', description: 'Sıvı kimyasal, ADR belgeli.' },
-  { id: 8, from: 'Samsun', to: 'Bursa', type: 'Gıda', weight: 18, date: '2026-12-14', deliveryDate: '2026-12-17', vehicle: 'Tır', price: 24000, status: 'active', source: 'manual', description: 'Fındık ve kuruyemiş.' },
-  { id: 9, from: 'Gaziantep', to: 'İstanbul', type: 'Tekstil', weight: 14, date: '2026-12-10', deliveryDate: '2026-12-12', vehicle: 'Tır', price: 20000, status: 'completed', source: 'user', description: 'Halı ve kilim yükü.' },
-  { id: 10, from: 'Denizli', to: 'Ankara', type: 'Tekstil', weight: 16, date: '2026-12-15', deliveryDate: '2026-12-18', vehicle: 'Kamyon', price: 17000, status: 'active', source: 'manual', description: 'Havlu ve nevresim.' },
-  { id: 11, from: 'Kayseri', to: 'İzmir', type: 'Mobilya', weight: 20, date: '2026-12-11', deliveryDate: '2026-12-14', vehicle: 'Tır', price: 25000, status: 'active', source: 'partner', description: 'Ofis mobilyası, montaj dahil.' },
-  { id: 12, from: 'Trabzon', to: 'Adana', type: 'Genel Kargo', weight: 10, date: '2026-12-16', deliveryDate: '2026-12-19', vehicle: 'Kamyonet', price: 14000, status: 'pending', source: 'user', description: 'Elektronik eşya, kırılgan.' },
-  { id: 13, from: 'İstanbul', to: 'Mersin', type: 'Otomotiv', weight: 8, date: '2026-12-12', deliveryDate: '2026-12-14', vehicle: 'Lowbed', price: 30000, status: 'active', source: 'manual', description: 'Otomobil taşıma, 3 araç.' },
-  { id: 14, from: 'Antalya', to: 'Samsun', type: 'Gıda', weight: 24, date: '2026-12-13', deliveryDate: '2026-12-16', vehicle: 'Frigorifik', price: 38000, status: 'active', source: 'partner', description: 'Meyve-sebze, soğuk zincir.' },
-  { id: 15, from: 'Eskişehir', to: 'Hatay', type: 'İnşaat', weight: 28, date: '2026-12-14', deliveryDate: '2026-12-17', vehicle: 'Tır', price: 34000, status: 'active', source: 'manual', description: 'Seramik ve granit.' },
-  { id: 16, from: 'Manisa', to: 'Erzurum', type: 'Genel Kargo', weight: 12, date: '2026-12-15', deliveryDate: '2026-12-19', vehicle: 'Kamyon', price: 28000, status: 'pending', source: 'user', description: 'Tarım makineleri yedek parça.' },
-  { id: 17, from: 'Şanlıurfa', to: 'İstanbul', type: 'Gıda', weight: 22, date: '2026-12-09', deliveryDate: '2026-12-11', vehicle: 'Tır', price: 27000, status: 'active', source: 'partner', description: 'Buğday ve arpa.' },
-  { id: 18, from: 'Kocaeli', to: 'Diyarbakır', type: 'Kimyasal', weight: 18, date: '2026-12-16', deliveryDate: '2026-12-19', vehicle: 'Tanker', price: 36000, status: 'active', source: 'manual', description: 'Boya ve solvent, ADR.' },
-  { id: 19, from: 'Sakarya', to: 'Muğla', type: 'Otomotiv', weight: 6, date: '2026-12-11', deliveryDate: '2026-12-13', vehicle: 'Kamyon', price: 19000, status: 'completed', source: 'user', description: 'Motosiklet sevkiyatı.' },
-  { id: 20, from: 'Zonguldak', to: 'Ankara', type: 'İnşaat', weight: 35, date: '2026-12-10', deliveryDate: '2026-12-13', vehicle: 'Tır', price: 21000, status: 'active', source: 'manual', description: 'Çimento yükü, dökme.' },
-  { id: 21, from: 'İzmir', to: 'Van', type: 'Genel Kargo', weight: 16, date: '2026-12-17', deliveryDate: '2026-12-21', vehicle: 'Tır', price: 45000, status: 'active', source: 'partner', description: 'Karışık ticari mal.' },
-  { id: 22, from: 'Malatya', to: 'İstanbul', type: 'Gıda', weight: 20, date: '2026-12-12', deliveryDate: '2026-12-14', vehicle: 'Tır', price: 26000, status: 'active', source: 'user', description: 'Kayısı konservesi.' },
-  { id: 23, from: 'Tekirdağ', to: 'Sivas', type: 'Tekstil', weight: 14, date: '2026-12-18', deliveryDate: '2026-12-21', vehicle: 'Kamyon', price: 23000, status: 'pending', source: 'manual', description: 'Giyim kolisi, 120 paket.' },
-  { id: 24, from: 'Aydın', to: 'Ordu', type: 'Gıda', weight: 19, date: '2026-12-13', deliveryDate: '2026-12-16', vehicle: 'Tır', price: 33000, status: 'active', source: 'partner', description: 'Zeytinyağı, varilli.' }
-];
-
-const DEMO_NOTIFICATIONS = [
-  { id: 1, type: 'success', title: 'Yeni ilan eklendi', desc: 'İstanbul → Ankara, Tekstil — 18 ton', time: '2 dakika önce', unread: true },
-  { id: 2, type: 'info', title: 'Güzergâh güncellemesi', desc: 'İzmir → Gaziantep güzergâhında 3 yeni ilan', time: '15 dakika önce', unread: true },
-  { id: 3, type: 'warning', title: 'Kaynak uyarısı', desc: 'Açık API kaynağı yapılandırılmadı', time: '1 saat önce', unread: true },
-  { id: 4, type: 'success', title: 'İlan tamamlandı', desc: 'Gaziantep → İstanbul ilanı başarıyla teslim edildi', time: '3 saat önce', unread: false },
-  { id: 5, type: 'info', title: 'Sistem güncellemesi', desc: 'LOADORA v2.0 premium dashboard aktif', time: '1 gün önce', unread: false }
-];
-
 const VIEW_NAMES = {
   dashboard: 'Genel Bakış',
   loads: 'Yük Merkezi',
@@ -91,6 +56,7 @@ let state = {
 document.addEventListener('DOMContentLoaded', () => {
   setTopbarDate();
   initNavigation();
+  initAppearance();
   initFilters();
   initForms();
   initModal();
@@ -125,10 +91,28 @@ function setTopbarDate() {
    NAVIGATION
    ============================================ */
 function initNavigation() {
+  const sidebar = document.getElementById('sidebar');
+  const menu = document.getElementById('mobileMenu');
+  const narrow = window.matchMedia('(max-width: 768px)');
+  const setOpen = open => {
+    sidebar.classList.toggle('mobile-open', open);
+    sidebar.inert = narrow.matches && !open;
+    menu.setAttribute('aria-expanded', String(open));
+  };
+  setOpen(false);
+  narrow.addEventListener('change', () => setOpen(false));
+  menu.addEventListener('click', () => setOpen(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+      menu.focus();
+    }
+  });
   document.querySelectorAll('[data-view]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const view = e.currentTarget.dataset.view;
       switchView(view);
+      if (narrow.matches) setOpen(false);
     });
   });
 }
@@ -1009,4 +993,24 @@ function appendRecommendations(container, title, items) {
     list.append(item);
   }
   container.append(heading, list);
+}
+
+
+function initAppearance() {
+  document.getElementById('workspaceMode').textContent = sharedWeb ? 'Ortak sunucu' : 'Yerel çalışma alanı';
+  const select = document.getElementById('settingTheme');
+  try {
+    select.value = localStorage.getItem('loadora.theme') === 'light' ? 'light' : 'dark';
+  } catch {
+    select.value = 'dark';
+  }
+  document.documentElement.dataset.theme = select.value;
+  select.addEventListener('change', () => {
+    document.documentElement.dataset.theme = select.value;
+    try {
+      localStorage.setItem('loadora.theme', select.value);
+    } catch {
+      showToast('Tema tercihi bu oturum için değiştirildi.', 'info');
+    }
+  });
 }

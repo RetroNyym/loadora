@@ -25,7 +25,7 @@ def search_loads(
     max_weight: Optional[float] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
-    status: Optional[str] = "active",
+    status: Optional[LoadStatus] = LoadStatus.active,
     is_return_load: Optional[bool] = None,
     q: Optional[str] = None,
     page: int = Query(1, ge=1),
@@ -64,7 +64,7 @@ def search_loads(
             )
         )
 
-    query = query.order_by(Load.is_sponsored.desc(), Load.created_at.desc())
+    query = query.order_by(Load.is_sponsored.desc(), Load.created_at.desc(), Load.id.desc())
     loads = query.offset((page - 1) * page_size).limit(page_size).all()
     return loads
 
@@ -115,6 +115,12 @@ def update_load(
         raise HTTPException(status_code=403, detail="Bu ilanı düzenleme yetkiniz yok")
 
     changes = load_update.model_dump(exclude_unset=True)
+    loading_date = changes.get("loading_date", load.loading_date)
+    delivery_date = changes.get("delivery_date", load.delivery_date)
+    if delivery_date is not None and delivery_date < loading_date and (
+        "loading_date" in changes or "delivery_date" in changes
+    ):
+        raise HTTPException(status_code=422, detail="Teslim tarihi yükleme tarihinden önce olamaz")
     if "from_city" in changes or "from_district" in changes:
         if "from_city" in changes and changes["from_city"] != load.from_city:
             changes.setdefault("from_district", None)

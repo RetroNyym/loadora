@@ -39,6 +39,16 @@ def test_web_preview_serves_assets_and_publishes_shared_load():
             },
         )
         assert listing.status_code == 200, listing.text
+        invalid = client.put(
+            f"/api/loads/{listing.json()['id']}", headers=headers, json={"weight": -1}
+        )
+        assert invalid.status_code == 422
+        invalid = client.put(
+            f"/api/loads/{listing.json()['id']}",
+            headers=headers,
+            json={"delivery_date": "2029-01-01T00:00:00"},
+        )
+        assert invalid.status_code == 422
         search = client.get("/api/loads/", params={"q": identity})
         assert search.status_code == 200, search.text
         assert [load["id"] for load in search.json()] == [listing.json()["id"]]

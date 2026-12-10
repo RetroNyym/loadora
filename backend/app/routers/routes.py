@@ -1,12 +1,70 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import Optional
+import json
+import os
+from math import asin, cos, radians, sin, sqrt
+from app.geography import get_coordinates
+
+import httpx
 from app.database import get_db
 from app.models import Route
 from app.auth import get_current_user
 from app.models import User
 
 router = APIRouter(prefix="/api/routes", tags=["routes"])
+
+def straight_line_km(origin, destination):
+    lat1, lon1 = map(radians, origin)
+    lat2, lon2 = map(radians, destination)
+    haversine = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0088 * asin(sqrt(min(1, haversine)))
+
+
+def driving_route(service, points):
+    coordinates = ";".join(f"{lon},{lat}" for lat, lon in points)
+    response = httpx.get(
+        f"{service.rstrip('/')}/route/v1/driving/{coordinates}",
+        params={"overview": "simplified", "geometries": "geojson", "steps": "false"},
+        timeout=5,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if payload.get("code") != "Ok":
+        raise ValueError("Route unavailable")
+    route = payload["routes"][0]
+    return {
+        "distance_km": round(route["distance"] / 1000, 1),
+        "duration_minutes": round(route["duration"] / 60),
+        "points": [[lat, lon] for lon, lat in route["geometry"]["coordinates"]],
+    }
+
+
+@router.get("/analysis")
+def analyze_route(
+    from_city: str,
+    to_city: str,
+    from_district: Optional[str] = None,
+    to_district: Optional[str] = None,
+):
+    origin = get_coordinates(from_city, from_district)
+    destination = get_coordinates(to_city, to_district)
+    straight = round(straight_line_km(origin, destination), 1)
+    result = {
+        "from": origin,
+        "to": destination,
+        "straight_line_km": straight,
+        "driving": None,
+    }
+    service = os.getenv("ROUTING_OSRM_URL")
+    if service and origin != destination:
+        try:
+            result["driving"] = driving_route(service, [origin, destination])
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+            # Coordinates and straight-line distance remain available.
+            pass
+    return result
+
 
 @router.get("/")
 def search_routes(
@@ -54,13 +112,34 @@ def optimize_route(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    # Basit optimizasyon - gerçek uygulamada harita API'si kullanılacak
+    service = os.getenv("ROUTING_OSRM_URL")
+    if not service:
+        raise HTTPException(status_code=503, detail="Karayolu rota hizmeti yapılandırılmadı")
+    points = [get_coordinates(from_city, None)]
+    if waypoints:
+        try:
+            intermediate = json.loads(waypoints)
+            if not isinstance(intermediate, list) or len(intermediate) > 10:
+                raise ValueError
+            for lat, lon in intermediate:
+                if not (isinstance(lat, (float, int)) and isinstance(lon, (float, int))
+                        and 35 <= lat <= 43 and 25 <= lon <= 46):
+                    raise ValueError
+                points.append([lat, lon])
+        except (ValueError, TypeError) as error:
+            raise HTTPException(status_code=422, detail="Geçersiz ara duraklar") from error
+    points.append(get_coordinates(to_city, None))
+    try:
+        estimate = driving_route(service, points)
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+        raise HTTPException(status_code=502, detail="Karayolu rotası alınamadı") from error
     route = Route(
         from_city=from_city,
         to_city=to_city,
         waypoints=waypoints,
+        distance_km=estimate["distance_km"],
+        estimated_duration=f'{estimate["duration_minutes"]} dk',
         is_optimized=True,
-        optimization_score=92.5,
         user_id=current_user.id
     )
     db.add(route)

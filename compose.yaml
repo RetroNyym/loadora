@@ -1,0 +1,55 @@
+name: loadora
+x-runtime: &runtime
+  DATABASE_URL: postgresql://loadora:${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD}@postgres:5432/loadora
+  SECRET_KEY: ${SECRET_KEY:?Set a random SECRET_KEY}
+  ROUTING_OSRM_URL: ${ROUTING_OSRM_URL:-}
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: loadora
+      POSTGRES_USER: loadora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loadora -d loadora"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment: *runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LOADORA_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3).close()
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  feeds:
+    profiles: [feeds]
+    build: .
+    command: [python, import_feeds.py, --interval, "${LOADORA_FEED_INTERVAL:-900}"]
+    environment:
+      <<: *runtime
+      LOADORA_APPROVED_FEEDS: ${LOADORA_APPROVED_FEEDS:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  database:

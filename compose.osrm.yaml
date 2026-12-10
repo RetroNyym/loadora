@@ -1,0 +1,10 @@
+services:
+  api:
+    environment:
+      ROUTING_OSRM_URL: http://routing:5000
+  routing:
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    command: [osrm-routed, --algorithm, ch, /map/turkey.osrm]
+    volumes:
+      - "${LOADORA_OSRM_DATA:-./routing-data}:/map:ro"
+    restart: unless-stopped

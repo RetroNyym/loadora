@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LOADORA — Global Freight Network</title>
+  <title>LOADORA Türkiye</title>
   <link rel="stylesheet" href="src/styles.css">
+  <style>[data-district-field][hidden] { display: none }</style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 </head>
@@ -25,7 +27,10 @@
           </button>
           <button class="nav-item" data-view="loads" title="Yük Merkezi">
             <i class="fas fa-truck-loading"></i>
-            <span class="nav-badge" id="loadCount">24</span>
+            <span class="nav-badge" id="loadCount">0</span>
+          </button>
+          <button class="nav-item" id="vehiclesNav" data-view="vehicles" title="Boş Araçlar" aria-label="Boş Araçlar" hidden>
+            <i class="fas fa-truck"></i>
           </button>
           <button class="nav-item" data-view="routes" title="Güzergâhlar">
             <i class="fas fa-route"></i>
@@ -43,13 +48,20 @@
             <i class="fas fa-star"></i>
             <span class="nav-badge fav" id="favCount">0</span>
           </button>
+          <button class="nav-item" id="messagesNav" data-view="messages" title="Mesajlar" aria-label="Mesajlar" style="display:none">
+            <i class="fas fa-envelope"></i>
+            <span class="nav-badge" id="messageCount">0</span>
+          </button>
           <button class="nav-item" data-view="notifications" title="Bildirimler">
             <i class="fas fa-bell"></i>
-            <span class="nav-badge notif" id="notifCount">3</span>
+            <span class="nav-badge notif" id="notifCount">0</span>
           </button>
         </div>
 
         <div class="nav-section">
+          <button class="nav-item" id="adminNav" data-view="admin" title="Yönetim Paneli" aria-label="Yönetim Paneli" style="display:none">
+            <i class="fas fa-user-shield"></i>
+          </button>
           <button class="nav-item" data-view="settings" title="Ayarlar">
             <i class="fas fa-cog"></i>
           </button>
@@ -66,6 +78,7 @@
       <!-- Top Bar -->
       <header class="topbar">
         <div class="topbar-left">
+          <button type="button" id="mobileMenu" class="btn btn-ghost" aria-controls="sidebar" aria-expanded="false">Menü</button>
           <div class="topbar-breadcrumb">
             <span>LOADORA</span>
             <span class="bc-sep">/</span>
@@ -77,6 +90,7 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button type="button" class="btn btn-ghost" id="accountButton" hidden>Giriş yap</button>
           <div class="topbar-date">
             <i class="fas fa-calendar-alt"></i>
             <span id="topbarDate">8 Ara 2026</span>
@@ -109,7 +123,7 @@
                 <div class="stat-icon blue"><i class="fas fa-box"></i></div>
                 <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 12%</div>
               </div>
-              <div class="stat-value" id="statTotalLoads">24</div>
+              <div class="stat-value" id="statTotalLoads">0</div>
               <div class="stat-label">Toplam İlan</div>
             </div>
             <div class="stat-card">
@@ -117,7 +131,7 @@
                 <div class="stat-icon green"><i class="fas fa-route"></i></div>
                 <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 5%</div>
               </div>
-              <div class="stat-value" id="statActiveRoutes">8</div>
+              <div class="stat-value" id="statActiveRoutes">0</div>
               <div class="stat-label">Aktif Güzergâh</div>
             </div>
             <div class="stat-card">
@@ -125,7 +139,7 @@
                 <div class="stat-icon purple"><i class="fas fa-city"></i></div>
                 <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 3</div>
               </div>
-              <div class="stat-value" id="statCities">15</div>
+              <div class="stat-value" id="statCities">0</div>
               <div class="stat-label">Aktif Şehir</div>
             </div>
             <div class="stat-card">
@@ -133,7 +147,7 @@
                 <div class="stat-icon orange"><i class="fas fa-database"></i></div>
                 <div class="stat-trend neutral"><i class="fas fa-minus"></i></div>
               </div>
-              <div class="stat-value" id="statSources">4</div>
+              <div class="stat-value" id="statSources">0</div>
               <div class="stat-label">Veri Kaynağı</div>
             </div>
           </div>
@@ -261,6 +275,7 @@
             <div class="table-toolbar">
               <div class="table-toolbar-left">
                 <span id="loadTableCount">24 ilan gösteriliyor</span>
+            <button type="button" id="loadMoreButton" class="btn btn-ghost" hidden>Daha fazla ilan</button>
               </div>
               <div class="table-toolbar-right">
                 <div class="table-search">
@@ -295,7 +310,7 @@
         <section class="view" id="view-addload">
           <div class="view-header">
             <div>
-              <h1>Yeni İlan Ekle</h1>
+              <h1 id="loadFormTitle">Yeni İlan Ekle</h1>
               <p>Yeni bir yük ilanı oluşturun.</p>
             </div>
           </div>
@@ -310,10 +325,12 @@
                       <label>Nereden *</label>
                       <select id="loadFrom" required><option value="">Şehir seçin</option></select>
                     </div>
+                    <div class="form-field" data-district-field hidden><label for="loadFromDistrict">Kalkış ilçesi</label><select id="loadFromDistrict" name="from_district"><option value="">İl geneli</option></select></div>
                     <div class="form-field">
                       <label>Nereye *</label>
                       <select id="loadTo" required><option value="">Şehir seçin</option></select>
                     </div>
+                    <div class="form-field" data-district-field hidden><label for="loadToDistrict">Varış ilçesi</label><select id="loadToDistrict" name="to_district"><option value="">İl geneli</option></select></div>
                   </div>
                   <div class="form-row">
                     <div class="form-field">
@@ -345,7 +362,7 @@
                     </div>
                     <div class="form-field">
                       <label>Ağırlık (Ton) *</label>
-                      <input type="number" id="loadWeight" placeholder="Örn: 20" step="0.1" min="0" required>
+                      <input type="number" id="loadWeight" placeholder="Örn: 20" step="any" min="0" required>
                     </div>
                   </div>
                   <div class="form-row">
@@ -362,7 +379,7 @@
                     </div>
                     <div class="form-field">
                       <label>Fiyat (₺)</label>
-                      <input type="number" id="loadPrice" placeholder="Örn: 15000" min="0">
+                      <input type="number" id="loadPrice" placeholder="Örn: 15000" min="0" step="0.01">
                     </div>
                   </div>
                 </div>
@@ -385,6 +402,7 @@
               </div>
 
               <div class="form-actions">
+                <label><input type="checkbox" id="loadIsReturn"> Dönüş yükü</label>
                 <button type="button" class="btn btn-ghost" id="resetForm">Temizle</button>
                 <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> İlanı Kaydet</button>
               </div>
@@ -393,12 +411,71 @@
         </section>
 
         <!-- ROUTES VIEW -->
+        <section class="view" id="view-vehicles">
+          <div class="view-header">
+            <h1>Boş Araçlar</h1>
+          </div>
+          <div class="form-card">
+            <form id="vehicleSearch" class="form-row">
+              <div class="form-field">
+                <label for="vehicleFilterCity">Bulunduğu il</label>
+                <select id="vehicleFilterCity" name="current_city"><option value="">Tüm iller</option></select>
+              </div>
+                    <div class="form-field" data-district-field hidden><label for="vehicleFilterDistrict">İlçe</label><select id="vehicleFilterDistrict" name="current_district"><option value="">İl geneli</option></select></div>
+              <div class="form-field">
+                <label for="vehicleFilterCapacity">En az kapasite (ton)</label>
+                <input id="vehicleFilterCapacity" name="min_capacity" type="number" min="0" step="any">
+              </div>
+              <button type="submit" class="btn btn-primary">Ara</button>
+            </form>
+            <p id="vehicleFeedback" role="status"></p>
+            <div class="loads-grid" id="vehicleResults"></div>
+            <button type="button" class="btn btn-ghost" id="vehicleMore" hidden>Daha fazla araç</button>
+          </div>
+          <div class="form-card">
+            <h2>Araç yayınla</h2>
+            <form id="vehicleForm">
+              <div class="form-row">
+                <div class="form-field"><label for="vehiclePlate">Plaka</label><input id="vehiclePlate" name="plate" maxlength="20" required></div>
+                <div class="form-field"><label for="vehicleType">Araç tipi</label><select id="vehicleType" name="vehicle_type" required></select></div>
+                <div class="form-field"><label for="vehicleCity">Bulunduğu il</label><select id="vehicleCity" name="current_city" required><option value="">İl seçin</option></select></div>
+                    <div class="form-field" data-district-field hidden><label for="vehicleDistrict">Bulunduğu ilçe</label><select id="vehicleDistrict" name="current_district"><option value="">İl geneli</option></select></div>
+                <div class="form-field"><label for="vehicleCapacity">Kapasite (ton)</label><input id="vehicleCapacity" name="capacity_ton" type="number" min="0.01" step="any" required></div>
+              </div>
+              <div class="form-row">
+                <label><input name="is_available_for_return" type="checkbox" checked> Dönüş yüküne uygun</label>
+                <label><input name="has_refrigeration" type="checkbox"> Soğutmalı</label>
+                <label><input name="has_adr" type="checkbox"> ADR belgeli</label>
+              </div>
+              <div class="form-actions"><button type="submit" class="btn btn-primary">Aracı yayınla</button></div>
+            </form>
+          </div>
+          <div class="form-card" id="myVehicles" hidden>
+            <h2>Araçlarım</h2>
+            <div class="loads-grid" id="myVehicleResults"></div>
+            <button type="button" class="btn btn-ghost" id="myVehicleMore" hidden>Daha fazla araç</button>
+          </div>
+        </section>
+
         <section class="view" id="view-routes">
           <div class="view-header">
             <div>
               <h1>Güzergâhlar</h1>
               <p>Popüler güzergâhları görüntüleyin ve analiz edin.</p>
             </div>
+          </div>
+          <div class="form-card" id="routeAnalysis" style="display:none">
+            <form id="routeAnalysisForm">
+              <div class="form-row">
+                <div class="form-field"><label for="routeFromCity">Kalkış ili</label><select id="routeFromCity" name="from_city" required><option value="">İl seçin</option></select></div>
+                <div class="form-field"><label for="routeFromDistrict">Kalkış ilçesi</label><select id="routeFromDistrict" name="from_district"><option value="">İl merkezi</option></select></div>
+                <div class="form-field"><label for="routeToCity">Varış ili</label><select id="routeToCity" name="to_city" required><option value="">İl seçin</option></select></div>
+                <div class="form-field"><label for="routeToDistrict">Varış ilçesi</label><select id="routeToDistrict" name="to_district"><option value="">İl merkezi</option></select></div>
+              </div>
+              <div class="form-actions"><button type="submit" class="btn btn-primary" disabled>Güzergâhı incele</button></div>
+            </form>
+            <p id="routeAnalysisFeedback" role="status"></p>
+            <div id="routeMap" aria-label="Güzergâh haritası" style="height:360px;display:none"></div>
           </div>
           <div class="routes-grid" id="routesGrid"></div>
         </section>
@@ -408,13 +485,42 @@
           <div class="view-header">
             <div>
               <h1>Veri Kaynakları</h1>
-              <p>İlan kaynaklarını yönetin ve durumlarını takip edin.</p>
+              <p>Yayınlanan ilanların kaynaklarını görüntüleyin.</p>
             </div>
             <div class="view-header-actions">
-              <button class="btn btn-ghost"><i class="fas fa-sync"></i> Tümünü Tara</button>
+              <button type="button" id="refreshSources" class="btn btn-ghost"><i class="fas fa-sync"></i> Yenile</button>
             </div>
           </div>
           <div class="sources-grid" id="sourcesGrid"></div>
+          <section class="form-card" aria-labelledby="facebookHeading">
+            <h2 id="facebookHeading">Facebook yük ilanları</h2>
+            <p>Sonuçlar Facebook’ta açılır. Grup üyeliği veya oturum gerekebilir.</p>
+            <form id="facebookSearch" class="form-row">
+              <div class="form-field">
+                <label for="facebookQuery">Şehir, güzergâh veya anahtar kelime</label>
+                <input id="facebookQuery" value="nakliye yük ilanları" maxlength="120" required>
+              </div>
+              <div class="form-field">
+                <label for="facebookResultType">Sonuç türü</label>
+                <select id="facebookResultType"><option value="groups">Gruplar</option><option value="posts">Gönderiler</option></select>
+              </div>
+              <button type="submit" class="btn btn-primary">Facebook’ta ara</button>
+            </form>
+            <h3>Kaydedilen bağlantılar</h3>
+            <form id="facebookBookmark" class="form-row">
+              <div class="form-field">
+                <label for="facebookLabel">Bağlantı adı</label>
+                <input id="facebookLabel" maxlength="80" required>
+              </div>
+              <div class="form-field">
+                <label for="facebookUrl">Facebook grup veya ilan adresi</label>
+                <input id="facebookUrl" type="url" maxlength="500" required>
+              </div>
+              <button type="submit" class="btn btn-ghost">Bağlantıyı kaydet</button>
+            </form>
+            <p id="facebookFeedback" role="status"></p>
+            <div id="facebookBookmarks" class="notif-list"></div>
+          </section>
         </section>
 
         <!-- FAVORITES VIEW -->
@@ -435,6 +541,13 @@
         </section>
 
         <!-- NOTIFICATIONS VIEW -->
+        <section class="view" id="view-messages">
+          <div class="view-header"><h1>Mesajlar</h1></div>
+          <p role="status" id="messageStatus"></p>
+          <div class="notif-list" id="messageList"></div>
+          <button type="button" class="btn btn-ghost" id="messageMore" style="display:none">Daha eski mesajlar</button>
+        </section>
+
         <section class="view" id="view-notifications">
           <div class="view-header">
             <div>
@@ -442,10 +555,30 @@
               <p>Son güncellemeler ve uyarılar.</p>
             </div>
           </div>
+          <p role="status" id="notificationStatus"></p>
+          <button type="button" class="btn btn-ghost" id="notificationMarkAll" style="display:none">Tümünü okundu işaretle</button>
           <div class="notif-list" id="notifList"></div>
+          <button type="button" class="btn btn-ghost" id="notificationMore" style="display:none">Daha eski bildirimler</button>
         </section>
 
         <!-- SETTINGS VIEW -->
+        <section class="view" id="view-admin">
+          <div class="view-header"><h1>Yönetim Paneli</h1></div>
+          <div class="form-card">
+            <dl id="adminStats" class="form-row"></dl>
+            <div class="form-field">
+              <label for="adminSection">Yönetilecek kayıtlar</label>
+              <select id="adminSection"><option value="users">Kullanıcılar</option><option value="loads">Yük ilanları</option><option value="companies">Firmalar</option></select>
+            </div>
+            <p id="adminFeedback" role="status"></p>
+            <div class="notif-list" id="adminRecords"></div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="adminPrevious" disabled>Önceki sayfa</button>
+              <button type="button" class="btn btn-ghost" id="adminNext" disabled>Sonraki sayfa</button>
+            </div>
+          </div>
+        </section>
+
         <section class="view" id="view-settings">
           <div class="view-header">
             <div>
@@ -456,94 +589,19 @@
 
           <div class="settings-grid">
             <div class="form-card">
-              <h3><i class="fas fa-globe"></i> Genel</h3>
+              <h3>Görünüm</h3>
               <div class="setting-row">
-                <div>
-                  <span class="setting-label">Arayüz Dili</span>
-                  <span class="setting-desc">Uygulama dilini seçin</span>
-                </div>
-                <select class="setting-select" id="settingLang">
-                  <option value="tr" selected>Türkçe</option>
-                  <option value="en">English</option>
-                </select>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <span class="setting-label">Başlangıç Bölgesi</span>
-                  <span class="setting-desc">Varsayılan arama bölgesi</span>
-                </div>
-                <select class="setting-select" id="settingRegion">
-                  <option value="turkey" selected>Türkiye</option>
-                  <option value="europe">Avrupa</option>
-                  <option value="asia">Asya</option>
-                  <option value="all">Tümü</option>
-                </select>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <span class="setting-label">Tema</span>
-                  <span class="setting-desc">Arayüz teması</span>
-                </div>
+                <label class="setting-label" for="settingTheme">Arayüz teması</label>
                 <select class="setting-select" id="settingTheme">
-                  <option value="dark" selected>Koyu Tema</option>
-                  <option value="light">Açık Tema</option>
+                  <option value="dark">Koyu</option><option value="light">Açık</option>
                 </select>
               </div>
             </div>
-
             <div class="form-card">
-              <h3><i class="fas fa-bell"></i> Bildirimler</h3>
-              <div class="setting-row">
-                <div>
-                  <span class="setting-label">Yeni İlan Bildirimleri</span>
-                  <span class="setting-desc">Yeni ilan eklendiğinde bildir</span>
-                </div>
-                <label class="toggle">
-                  <input type="checkbox" checked id="settingNotifLoads">
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <span class="setting-label">Güzergâh Uyarıları</span>
-                  <span class="setting-desc">Takip edilen güzergâhlarda yeni ilan</span>
-                </div>
-                <label class="toggle">
-                  <input type="checkbox" checked id="settingNotifRoutes">
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="form-card">
-              <h3><i class="fas fa-database"></i> Veri Kaynakları</h3>
-              <div class="setting-row">
-                <div>
-                  <span class="setting-label">Otomatik Kaynak Tarama</span>
-                  <span class="setting-desc">Kaynakları otomatik tara</span>
-                </div>
-                <label class="toggle">
-                  <input type="checkbox" id="settingAutoScan">
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <span class="setting-label">Tarama Sıklığı</span>
-                  <span class="setting-desc">Dakika cinsinden</span>
-                </div>
-                <input type="number" class="setting-input" value="30" min="5" max="1440" id="settingScanInterval">
-              </div>
-            </div>
-
-            <div class="form-card">
-              <h3><i class="fas fa-info-circle"></i> Hakkında</h3>
-              <div class="about-info">
-                <div class="about-row"><span>Uygulama</span><span>LOADORA</span></div>
-                <div class="about-row"><span>Sürüm</span><span>1.0.0 Demo</span></div>
-                <div class="about-row"><span>Platform</span><span>Electron + Web</span></div>
-                <div class="about-row"><span>Lisans</span><span>MIT</span></div>
-              </div>
+              <h3>Çalışma alanı</h3>
+              <div class="about-row"><span>Uygulama</span><span>LOADORA Türkiye</span></div>
+              <div class="about-row"><span>Bağlantı</span><span id="workspaceMode">Yerel</span></div>
+              <div class="about-row"><span>Arayüz dili</span><span>Türkçe</span></div>
             </div>
           </div>
         </section>
@@ -566,6 +624,60 @@
   <!-- Toast -->
   <div class="toast-container" id="toastContainer"></div>
 
+  <dialog id="accountDialog" class="form-card" aria-labelledby="accountTitle">
+    <h2 id="accountTitle">Hesap</h2>
+    <form id="accountForm">
+      <div class="form-field">
+        <label for="accountEmail">E-posta</label>
+        <input id="accountEmail" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="form-field">
+        <label for="accountPassword">Şifre</label>
+        <input id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div id="registrationFields" hidden>
+        <div class="form-field">
+          <label for="accountUsername">Kullanıcı adı</label>
+          <input id="accountUsername" name="username" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9_.\-]+">
+        </div>
+        <div class="form-field">
+          <label for="accountRole">Hesap türü</label>
+          <select id="accountRole" name="role"><option value="user">Bireysel</option><option value="company">Firma</option></select>
+        </div>
+        <div class="form-field" id="companyRegistrationName" style="display:none">
+          <label for="accountCompanyName">Firma adı</label>
+          <input id="accountCompanyName" name="company_name" autocomplete="organization" maxlength="200">
+        </div>
+      </div>
+      <p id="accountFeedback" role="status"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="accountSubmit">Giriş yap</button>
+        <button type="button" class="btn btn-ghost" id="accountMode">Hesap oluştur</button>
+        <button type="button" class="btn btn-ghost" id="accountClose">Kapat</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="messageDialog" class="form-card" aria-labelledby="messageDialogTitle">
+    <h2 id="messageDialogTitle">Mesaj gönder</h2>
+    <form id="messageForm">
+      <div class="form-field">
+        <label for="messageContent">Mesajınız</label>
+        <textarea required maxlength="4000" id="messageContent" name="content" rows="5"></textarea>
+      </div>
+      <p role="status" id="messageFeedback"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Gönder</button>
+        <button type="button" class="btn btn-ghost" id="messageClose">Kapat</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="src/api.js"></script>
+  <script src="src/facebook-links.js"></script>
+  <script src="src/external-sources.js"></script>
   <script src="src/app.js"></script>
+  <script src="src/vehicles.js"></script>
+  <script src="src/communication.js"></script>
+  <script src="src/admin.js"></script>
+  <script src="src/route-analysis.js"></script>
 </body>
 </html>

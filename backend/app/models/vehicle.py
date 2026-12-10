@@ -26,6 +26,7 @@ class Vehicle(Base):
     height_m = Column(Float)
 
     current_city = Column(String(100))
+    current_district = Column(String(100), nullable=True)
     current_lat = Column(Float)
     current_lng = Column(Float)
 

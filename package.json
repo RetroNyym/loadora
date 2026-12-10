@@ -17,9 +17,9 @@
   "build": {
     "appId": "com.loadora.app",
     "productName": "LOADORA",
+    "files": ["index.html", "main.js", "preload.js", "src/**/*"],
     "win": {
-      "target": "nsis",
-      "icon": "assets/icon.ico"
+      "target": "nsis"
     },
     "nsis": {
       "oneClick": false,

@@ -2,21 +2,22 @@
    LOADORA — API Client v1.0
    ============================================ */
 
-const API_BASE = 'http://localhost:8000/api';
+const sharedWeb = location.protocol !== 'file:' && location.pathname === '/app/';
+const API_BASE = sharedWeb ? '/api' : 'http://localhost:8000/api';
 
 class LoadoraAPI {
   constructor() {
-    this.token = localStorage.getItem('loadora_token');
+    this.token = sessionStorage.getItem('loadora_token');
   }
 
   setToken(token) {
     this.token = token;
-    localStorage.setItem('loadora_token', token);
+    sessionStorage.setItem('loadora_token', token);
   }
 
   clearToken() {
     this.token = null;
-    localStorage.removeItem('loadora_token');
+    sessionStorage.removeItem('loadora_token');
   }
 
   async request(method, path, data = null) {
@@ -27,7 +28,7 @@ class LoadoraAPI {
       }
     };
 
-    if (this.token) {
+    if (this.token && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
       options.headers['Authorization'] = `Bearer ${this.token}`;
     }
 
@@ -39,7 +40,10 @@ class LoadoraAPI {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ detail: 'Sunucu hatası' }));
-      throw new Error(error.detail || 'İstek başarısız');
+      const message = Array.isArray(error.detail)
+        ? error.detail.map(issue => issue.msg).join(' · ')
+        : error.detail;
+      throw Object.assign(new Error(message || 'İstek başarısız'), { status: response.status });
     }
 
     return response.json();
@@ -75,6 +79,10 @@ class LoadoraAPI {
     return await this.get(`/loads/${id}`);
   }
 
+  async getLoadRecommendations(id) {
+    return this.get(`/loads/${id}/recommendations`);
+  }
+
   async createLoad(data) {
     return await this.post('/loads/', data);
   }
@@ -99,6 +107,14 @@ class LoadoraAPI {
 
   async createVehicle(data) {
     return await this.post('/vehicles/', data);
+  }
+
+  async getMyVehicles(params = {}) {
+    return this.get(`/vehicles/mine?${new URLSearchParams(params)}`);
+  }
+
+  async updateVehicle(id, data) {
+    return this.put(`/vehicles/${id}`, data);
   }
 
   // Bids
@@ -126,6 +142,10 @@ class LoadoraAPI {
   async getMessages(params = {}) {
     const query = new URLSearchParams(params).toString();
     return await this.get(`/messages/?${query}`);
+  }
+
+  async markMessageRead(id) {
+    return this.put(`/messages/${id}/read`);
   }
 
   async getUnreadMessageCount() {
@@ -156,8 +176,12 @@ class LoadoraAPI {
     return await this.get(`/routes/?${query}`);
   }
 
+  async analyzeRoute(params) {
+    return this.get(`/routes/analysis?${new URLSearchParams(params)}`);
+  }
+
   async optimizeRoute(data) {
-    return await this.post('/routes/optimize', data);
+    return this.post(`/routes/optimize?${new URLSearchParams(data)}`);
   }
 
   // Admin
@@ -186,6 +210,10 @@ class LoadoraAPI {
   async listCompanies(params = {}) {
     const query = new URLSearchParams(params).toString();
     return await this.get(`/admin/companies?${query}`);
+  }
+
+  async setCompanyVerification(id, verified) {
+    return this.put(`/admin/companies/${id}/verification`, { verified });
   }
 
   async toggleCompanySponsor(companyId) {

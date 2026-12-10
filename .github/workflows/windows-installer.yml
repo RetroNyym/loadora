@@ -1,0 +1,96 @@
+name: Windows installer
+
+on:
+  push:
+    branches: [development/turkiye-foundation]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run dist -- --x64 --publish never
+      - name: Install the built NSIS package
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP 'LOADORA-installed'
+          $setup = Get-ChildItem -LiteralPath dist -Filter '*Setup*.exe' -File | Select-Object -First 1
+          if (!$setup) { throw 'Windows setup executable is missing' }
+          $installer = Start-Process -FilePath $setup.FullName -ArgumentList '/S', "/D=$installDir" -WindowStyle Hidden -PassThru
+          if (!$installer.WaitForExit(120000)) { throw 'Windows setup did not complete' }
+          if ($installer.ExitCode -ne 0) { throw "Windows setup failed with code $($installer.ExitCode)" }
+          $installedApp = Join-Path $installDir 'LOADORA.exe'
+          if (!(Test-Path -LiteralPath $installedApp -PathType Leaf)) { throw 'Installed program was not found' }
+          "LOADORA_TEST_EXE=$installedApp" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Verify installed desktop launch
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath $env:LOADORA_TEST_EXE -PassThru
+          try {
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              $app.Refresh()
+              if ($app.HasExited) { throw "LOADORA exited with code $($app.ExitCode)" }
+              if ($app.MainWindowHandle -ne 0) { return }
+              Start-Sleep -Seconds 1
+            }
+            throw "LOADORA did not open its main window"
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
+      - name: Verify connection to the shared workspace
+        shell: pwsh
+        run: |
+          @'
+          const http = require('node:http');
+          http.createServer((request, response) => {
+            if (request.url !== '/app/') {
+              response.writeHead(404).end();
+              return;
+            }
+            response.writeHead(200, { 'Content-Type': 'text/html' });
+            response.end('<!doctype html><title>LOADORA Shared Workspace CI</title>');
+          }).listen(18181, '127.0.0.1');
+          '@ | Set-Content -LiteralPath shared-fixture.cjs
+          $server = Start-Process -FilePath node -ArgumentList shared-fixture.cjs -WindowStyle Hidden -PassThru
+          $app = $null
+          try {
+            for ($attempt = 0; $attempt -lt 20; $attempt++) {
+              try {
+                Invoke-WebRequest -Uri http://127.0.0.1:18181/app/ -TimeoutSec 1 | Out-Null
+                break
+              } catch {
+                if ($attempt -eq 19) { throw }
+                Start-Sleep -Milliseconds 300
+              }
+            }
+            $env:LOADORA_SERVER_URL = 'http://127.0.0.1:18181'
+            $app = Start-Process -FilePath $env:LOADORA_TEST_EXE -PassThru
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              $app.Refresh()
+              if ($app.HasExited) { throw "LOADORA exited with code $($app.ExitCode)" }
+              if ($app.MainWindowTitle -eq 'LOADORA Shared Workspace CI') { return }
+              Start-Sleep -Seconds 1
+            }
+            throw "LOADORA did not open the shared workspace"
+          } finally {
+            if ($app -and !$app.HasExited) { Stop-Process -Id $app.Id }
+            if (!$server.HasExited) { Stop-Process -Id $server.Id }
+            Remove-Item Env:LOADORA_SERVER_URL -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LOADORA-Windows-x64
+          path: dist/*Setup*.exe
+          if-no-files-found: error

@@ -124,9 +124,10 @@ def main() -> None:
                 delivery=loading_day + timedelta(days=2), note="Metal kasalarda otomotiv parçaları.",
             )
             carrier.locator("#filterFrom").select_option("Bursa")
+            carrier.locator("#applyFilters").click()
             expect(carrier.locator("#loadsTableBody")).to_contain_text("18.8 ton")
             expect(carrier.locator("#loadsTableBody")).not_to_contain_text("17.37 ton")
-            carrier.locator("#filterFrom").select_option("")
+            carrier.locator("#clearFilters").click()
             carrier.locator("#vehiclesNav").click()
             carrier.locator("#vehiclePlate").fill("06 TEST 159")
             carrier.locator("#vehicleType").select_option("Kamyon")

@@ -181,6 +181,27 @@ def main() -> None:
 
             owner.locator('nav [data-view="sources"]').click()
             expect(owner.locator("#sourcesGrid")).to_contain_text("Manuel ekleme")
+            owner.locator("#facebookLabel").fill("TEST — Ankara nakliye grubu")
+            owner.locator("#facebookUrl").fill("https://example.org/groups/ankara")
+            owner.locator('#facebookBookmark [type="submit"]').click()
+            expect(owner.locator("#facebookFeedback")).to_contain_text("doğrudan Facebook")
+            owner.locator("#facebookUrl").fill("https://m.facebook.com/groups/123/posts/456/?ref=share")
+            owner.locator('#facebookBookmark [type="submit"]').click()
+            facebook_link = owner.get_by_role("link", name="TEST — Ankara nakliye grubu")
+            expect(facebook_link).to_have_attribute("href", "https://www.facebook.com/groups/123/posts/456/")
+            owner.evaluate("window.open = url => { window.testFacebookDestination = url; }")
+            owner.locator("#facebookQuery").fill("Ankara İstanbul dönüş yükü")
+            owner.locator("#facebookResultType").select_option("posts")
+            owner.locator('#facebookSearch [type="submit"]').click()
+            assert owner.evaluate(
+                'new URL(window.testFacebookDestination).searchParams.get("q")'
+            ) == "Ankara İstanbul dönüş yükü"
+            assert owner.evaluate(
+                'new URL(window.testFacebookDestination).pathname'
+            ) == "/search/posts/"
+            owner.reload(wait_until="domcontentloaded")
+            owner.locator('nav [data-view="sources"]').click()
+            expect(facebook_link).to_be_visible()
 
             with SessionLocal.begin() as db:
                 db.query(User).filter_by(username=owner_name).one().role = "admin"

@@ -1,5 +1,6 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const path = require('node:path');
+const { isFacebookDestination } = require('./src/facebook-links');
 
 const defaultServer = 'http://127.0.0.1:8000';
 let mainWindow;
@@ -42,7 +43,12 @@ function createWindow(mode, serverUrl) {
     window.on('page-title-updated', event => event.preventDefault());
     window.setTitle('LOADORA · Yerel çalışma alanı');
   }
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isFacebookDestination(url)) {
+      shell.openExternal(url).catch(error => console.error('Could not open Facebook', error.message));
+    }
+    return { action: 'deny' };
+  });
   window.webContents.on('will-navigate', (event, destination) => {
     if (local || destination !== serverUrl.href) event.preventDefault();
   });

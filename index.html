@@ -492,6 +492,35 @@
             </div>
           </div>
           <div class="sources-grid" id="sourcesGrid"></div>
+          <section class="form-card" aria-labelledby="facebookHeading">
+            <h2 id="facebookHeading">Facebook yük ilanları</h2>
+            <p>Sonuçlar Facebook’ta açılır. Grup üyeliği veya oturum gerekebilir.</p>
+            <form id="facebookSearch" class="form-row">
+              <div class="form-field">
+                <label for="facebookQuery">Şehir, güzergâh veya anahtar kelime</label>
+                <input id="facebookQuery" value="nakliye yük ilanları" maxlength="120" required>
+              </div>
+              <div class="form-field">
+                <label for="facebookResultType">Sonuç türü</label>
+                <select id="facebookResultType"><option value="groups">Gruplar</option><option value="posts">Gönderiler</option></select>
+              </div>
+              <button type="submit" class="btn btn-primary">Facebook’ta ara</button>
+            </form>
+            <h3>Kaydedilen bağlantılar</h3>
+            <form id="facebookBookmark" class="form-row">
+              <div class="form-field">
+                <label for="facebookLabel">Bağlantı adı</label>
+                <input id="facebookLabel" maxlength="80" required>
+              </div>
+              <div class="form-field">
+                <label for="facebookUrl">Facebook grup veya ilan adresi</label>
+                <input id="facebookUrl" type="url" maxlength="500" required>
+              </div>
+              <button type="submit" class="btn btn-ghost">Bağlantıyı kaydet</button>
+            </form>
+            <p id="facebookFeedback" role="status"></p>
+            <div id="facebookBookmarks" class="notif-list"></div>
+          </section>
         </section>
 
         <!-- FAVORITES VIEW -->
@@ -643,6 +672,8 @@
     </form>
   </dialog>
   <script src="src/api.js"></script>
+  <script src="src/facebook-links.js"></script>
+  <script src="src/external-sources.js"></script>
   <script src="src/app.js"></script>
   <script src="src/vehicles.js"></script>
   <script src="src/communication.js"></script>

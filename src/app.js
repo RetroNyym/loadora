@@ -56,6 +56,7 @@ let state = {
 document.addEventListener('DOMContentLoaded', () => {
   setTopbarDate();
   initNavigation();
+  initExternalSources();
   initAppearance();
   initFilters();
   initForms();

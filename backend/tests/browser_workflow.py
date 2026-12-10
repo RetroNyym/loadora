@@ -52,6 +52,21 @@ def open_load(page: Page, weight: str) -> None:
     expect(page.locator("#modalOverlay")).to_have_class("modal-overlay active")
 
 
+def publish_sample_load(page, *, origin, destination, cargo, vehicle, weight, price, loading, delivery, note):
+    page.locator('nav [data-view="addload"]').click()
+    page.locator("#loadFrom").select_option(origin)
+    page.locator("#loadTo").select_option(destination)
+    page.locator("#loadType").select_option(cargo)
+    page.locator("#loadVehicle").select_option(vehicle)
+    page.locator("#loadWeight").fill(str(weight))
+    page.locator("#loadPrice").fill(str(price))
+    page.locator("#loadDate").fill(loading.isoformat())
+    page.locator("#loadDeliveryDate").fill(delivery.isoformat())
+    page.locator("#loadDescription").fill(f"TEST VERİSİ — {note}")
+    page.locator('#addLoadForm [type="submit"]').click()
+    expect(page.locator("#loadsTableBody")).to_contain_text(f"{weight} ton")
+
+
 def main() -> None:
     suffix = uuid4().hex[:12]
     owner_name = f"sahip-{suffix}"
@@ -73,8 +88,13 @@ def main() -> None:
             owner.locator("#loadType").select_option("Gıda")
             owner.locator("#loadVehicle").select_option("Kamyon")
             owner.locator("#loadWeight").fill("16.73")
-            owner.locator("#loadDate").fill((date.today() + timedelta(days=7)).isoformat())
-            owner.locator("#loadDescription").fill(f"Tarayıcı testi {suffix}")
+            loading_day = date.today() + timedelta(days=7)
+            owner.locator("#loadDate").fill(loading_day.isoformat())
+            owner.locator("#loadDeliveryDate").fill((loading_day + timedelta(days=1)).isoformat())
+            owner.locator("#loadPrice").fill("29500")
+            owner.locator("#loadDescription").fill(
+                f"TEST VERİSİ — 24 palet ambalajlı kuru gıda. Rampa yüklemesi. {suffix}"
+            )
             owner.locator('#addLoadForm [type="submit"]').click()
 
             open_load(owner, "16.73 ton")
@@ -88,6 +108,25 @@ def main() -> None:
 
             open_workspace(carrier, errors)
             register(carrier, carrier_name)
+            publish_sample_load(
+                carrier, origin="İstanbul", destination="Ankara", cargo="Tekstil", vehicle="Kamyon",
+                weight=12.4, price=23900, loading=loading_day + timedelta(days=2),
+                delivery=loading_day + timedelta(days=3), note="Tekstil kolileri, dönüş yükü.",
+            )
+            publish_sample_load(
+                carrier, origin="İstanbul", destination="Ankara", cargo="Genel Kargo", vehicle="Kamyon",
+                weight=9.7, price=18800, loading=loading_day,
+                delivery=loading_day + timedelta(days=1), note="Ambalaj malzemesi, erken yükleme.",
+            )
+            publish_sample_load(
+                carrier, origin="Bursa", destination="İzmir", cargo="Otomotiv", vehicle="Tır",
+                weight=18.8, price=31800, loading=loading_day + timedelta(days=1),
+                delivery=loading_day + timedelta(days=2), note="Metal kasalarda otomotiv parçaları.",
+            )
+            carrier.locator("#filterFrom").select_option("Bursa")
+            expect(carrier.locator("#loadsTableBody")).to_contain_text("18.8 ton")
+            expect(carrier.locator("#loadsTableBody")).not_to_contain_text("17.37 ton")
+            carrier.locator("#filterFrom").select_option("")
             carrier.locator("#vehiclesNav").click()
             carrier.locator("#vehiclePlate").fill("06 TEST 159")
             carrier.locator("#vehicleType").select_option("Kamyon")
@@ -121,7 +160,13 @@ def main() -> None:
             open_load(owner, "17.37 ton")
             owner.get_by_role("button", name="Uygun araçları ve dönüş yüklerini göster").click()
             expect(owner.locator("#modalBody")).to_contain_text("23.56 ton")
+            expect(owner.locator("#modalBody")).to_contain_text("29.500")
+            expect(owner.get_by_role("button", name="İstanbul – Ankara · Tekstil", exact=False)).to_be_visible()
+            expect(owner.get_by_role("button", name="İstanbul – Ankara · Genel Kargo", exact=False)).to_have_count(0)
+            owner.get_by_role("button", name="Favorilere Ekle", exact=True).click()
             owner.locator("#modalClose").click()
+            owner.locator('nav [data-view="favorites"]').click()
+            expect(owner.locator("#favoritesGrid")).to_contain_text("17.37 ton")
 
             owner.locator('nav [data-view="routes"]').click()
             owner.locator("#routeFromCity").select_option("Ankara")
